@@ -1,0 +1,45 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ice:#76ddff;--muted:#bad5eb;--rule:#275070;background:#020f20}
+body{margin:0;padding:0 max(5vw,(100vw - 1280px)/2);min-height:100svh;color:#eff8ff;background:linear-gradient(#020f20,#062343 52%,#020f20);font:clamp(17px,1.45vw,21px)/1.5 'Segoe UI',sans-serif}
+header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:clamp(18px,3vw,46px)}
+header,footer{padding:2.6vh 0;font-size:clamp(16px,1.35vw,19px);color:var(--muted)}
+a,button{display:inline-flex;align-items:center;min-height:44px;background:none;border:0;color:inherit;font:inherit;padding:0;cursor:pointer;text-decoration:none}
+#language{color:var(--ice);min-width:2.2em;justify-content:center;white-space:nowrap}
+nav a{white-space:nowrap}
+@media(max-width:380px){header .logo{display:none}header nav{width:100%;gap:7px}}
+html:lang(zh) .scene span{word-break:keep-all}
+html:lang(zh) p{line-height:1.75}
+.logo{font:italic 32px Georgia,serif}
+a:hover,button:hover,.logo,em,[aria-current],[aria-pressed=true],#next,#trace{color:var(--ice)}
+[aria-current],#trace{text-decoration:underline;text-underline-offset:7px}
+:focus-visible{outline:2px solid white;outline-offset:3px}
+h1,h2{font:normal clamp(42px,5.2vw,76px)/1.12 Georgia,serif;letter-spacing:-.025em;margin:3vh 0 16px;text-wrap:balance}
+p{color:var(--muted);margin:0;max-width:68ch;text-wrap:pretty}
+section{display:grid;grid-template-columns:29% 1fr;gap:1.5%;padding:3vh 0;margin-top:4vh;border-block:1px solid var(--rule)}
+select{display:none}
+#topics{align-self:start;color:var(--muted)}
+#topics button{height:clamp(56px,7.7vh,76px);width:100%;position:relative;text-align:left;padding-left:42px}
+#topics button:before{content:'';width:10px;height:10px;border:2px solid #407ba5;border-radius:50%;position:absolute;left:7px;background:#06203d}
+#topics button:not(:last-child):after{content:'';position:absolute;width:1px;left:14px;top:calc(50% + 7px);height:calc(100% - 14px);background:#407ba5}
+#topics [aria-pressed=true]:before{background:var(--ice);border-color:var(--ice)}
+#topics [aria-pressed=true]{font-weight:600}
+article{min-width:0}
+.scene{position:relative;aspect-ratio:840/310;font-size:clamp(14px,1.25vw,18px);color:var(--muted);border-bottom:1px solid var(--rule)}
+.scene svg,.scene span{position:absolute;display:block}
+.line{width:50%;top:48%;z-index:1}
+.network{width:100%;fill:var(--ice)}
+.scene span{transform:translateX(-50%);top:82%;left:25%;text-align:center;line-height:1.2}
+#midLabel{left:60%;top:73%}#endLabel{left:88%;top:42%}
+#event{font:19px 'Segoe UI',sans-serif;text-anchor:end;fill:#ffd18a}
+#marker{stroke:#ffd18a}.signal{stroke-dasharray:.013 .025;stroke-linecap:round}
+.tracing .signal{stroke:white;stroke-dasharray:1;animation:trace 1.45s ease-out both}
+.tracing #marker{animation:resolve 1.45s both}
+@keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes resolve{0%,80%{stroke:#ffd18a}100%{stroke:#70ffe6;fill:#70ffe6}}
+@media(prefers-reduced-motion:reduce){.tracing .signal,.tracing #marker{animation-duration:0s}}
+h2{font-size:clamp(32px,3vw,44px);margin:22px 0 12px}
+#trace,#result{font-size:.86em;margin-top:10px}#result{margin-left:12px}
+#next:after{content:'';width:9px;height:9px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);margin-left:10px}
+@media(max-width:930px){section{display:block}#topics{display:none}select{display:block;width:100%;background:#052143;border:1px solid #44779b;color:var(--ice);padding:10px;font:inherit;margin-bottom:20px}footer{flex-wrap:wrap;gap:6px}#next{order:-1}}
+@media(max-width:600px){header,nav{gap:14px;font-size:14px}.logo{font-size:24px}h1{margin-top:8px}section{margin-top:22px;padding:18px 0}.scene{font-size:13px;padding-bottom:16px;aspect-ratio:840/368}.scene span{top:79%}#midLabel{top:64%;left:61%;width:20%}#endLabel{top:38%}#event{font-size:30px}h2{font-size:30px}#result{display:block;margin:4px 0}footer{font-size:15px}}
+@media(max-width:480px){header,nav{gap:10px}nav{font-size:13px}.logo{font-size:21px}}

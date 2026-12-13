@@ -1,0 +1,16 @@
+.cloudflare/
+.impeccable/
+.serena/
+.wrangler/
+node_modules/
+.env*
+.dev.vars*
+*.pem
+*.key
+*.pfx
+*.docx
+*.pdf
+*.log
+Thumbs.db
+.DS_Store
+prototype/

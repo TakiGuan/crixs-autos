@@ -1,0 +1,50 @@
+* { box-sizing:border-box }
+body { margin:0; background:#020f20; color:#f0f8ff; font:16px/1.45 'Segoe UI',sans-serif }
+main { min-height:100svh; display:flex; flex-direction:column; align-items:center; text-align:center; color:#f0f8ff; background:linear-gradient(#020f20 15%,#06264a 53%,#05417b 65%,#020f20 86%) }
+button,a { border:0; background:none; font:inherit; color:inherit; cursor:pointer; text-decoration:none; min-height:44px; padding:0 }
+button:hover,a:hover,button[aria-pressed=true],em { color:#76ddff }
+:focus-visible { outline:2px solid #88ecff; outline-offset:3px }
+header { display:flex; justify-content:space-between; width:100%; padding:1.6vh 5vw; color:#bddcf6 }
+header>*,nav a { display:flex; align-items:center; gap:7px }
+nav { gap:clamp(18px,3vw,46px); font-size:clamp(16px,1.35vw,19px) }
+[aria-current] { color:#76ddff; text-decoration:underline; text-underline-offset:7px }
+@media(max-width:600px){nav {gap:14px;font-size:14px}}
+@media(max-width:480px){nav {gap:10px;font-size:13px} #motion {font-size:0;min-width:44px;justify-content:center;gap:0}}
+#language {color:#76ddff;min-width:2.2em;white-space:nowrap}
+nav a {white-space:nowrap}
+@media(max-width:380px){nav {gap:7px} header {padding-inline:2vw} #motion {min-width:34px}}
+@media(max-width:650px){html:lang(zh) h1 {font-size:10vw}}
+#motion:before { content:''; width:4px; height:12px; border-inline:3px solid currentColor }
+.paused #motion:before { border:6px solid transparent; border-left:10px solid; width:0; height:0 }
+section { margin:auto 0; padding:2vh 18px 0 }
+h1 { font:clamp(3rem, min(9vw,12vh), 6rem)/1.08 Georgia,serif; margin:0; letter-spacing:-.036em }
+p { margin:0; text-wrap:balance }
+section p { margin:20px auto 0; font-size:clamp(19px,2vw,28px) }
+section p+p { max-width:62ch; margin-top:10px; color:#b5d3ed; font-size:clamp(16px,1.45vw,21px) }
+.scene { position:relative; width:100%; flex:1 0 max(306px,43svh); overflow:hidden }
+canvas { position:absolute; inset:0; width:100%; height:100%; cursor:grab; touch-action:pan-y; outline-offset:-4px }
+canvas:active { cursor:grabbing }
+#car { position:absolute; width:min(92%,82svh,860px); left:50%; bottom:51%; transform:translateX(-50%); line-height:0 }
+#car[aria-pressed=true] .body { fill:url(#mesh) }
+@media(hover:hover){#car:hover .body { stroke:white; stroke-width:4px }}
+@media(prefers-reduced-motion:reduce){body:not(.playing) .wrist { animation-play-state:paused }}
+.wrist { transform-origin:28px -166px; animation:assemble 5s ease-in-out infinite alternate }
+@keyframes assemble { from{transform:rotate(-14deg)} to{transform:rotate(8deg)} }
+.paused .wrist { animation-play-state:paused }
+footer { width:100%; padding:0 16px 3vh; background:#020f20 }
+#steps { display:flex; align-items:center; justify-content:center; font-size:clamp(16px,1.5vw,22px); font-weight:500 }
+#steps button { padding:6px 1.6vw; text-wrap:balance; position:relative }
+#steps button+button:before { content:''; width:7px; height:7px; border:solid #5ca7e0; border-width:2px 2px 0 0; position:absolute; left:0; top:50%; transform:translate(-50%,-50%) rotate(45deg) }
+#steps button[aria-pressed=true] { text-decoration:underline; text-underline-offset:6px }
+#status { margin:10px auto 0; color:#adcee9; min-height:2.9em }
+@media(max-width:650px){
+  h1 { font-size:11.6vw }
+  header { font-size:14px }
+  section { padding-top:3vh }
+  section p { max-width:29ch }
+  section p+p { max-width:36ch }
+  #steps button { flex:1; padding:8px; line-height:1.35 }
+  #status { font-size:14px }
+  #car { bottom:55%; width:min(98%,78svh) }
+  #status { min-height:4.35em }
+}

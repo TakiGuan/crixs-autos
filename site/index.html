@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crixs — Taki Guan | Digital Manufacturing</title>
+<meta name="description" content="I’m Taki Guan, also known as Crixs. I help automotive plants use cloud data to improve production. Follow a signal from the line to the cloud and back.">
+<meta name="theme-color" content="#020f20">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://crixs.autos/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Crixs — Taki Guan">
+<meta property="og:description" content="I work where manufacturing meets software. Follow a signal from the factory floor to the cloud and back.">
+<meta property="og:url" content="https://crixs.autos/">
+<meta property="og:image" content="https://crixs.autos/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Crixs and a blue car above a connected globe">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="style.css">
+<script defer src="/language.js"></script>
+<script defer src="scene.js"></script>
+<main>
+  <header>
+    <button id="motion">Pause motion</button>
+    <nav>
+      <a aria-current="page" href="/">Home</a>
+      <a href="/experience/">Experience</a>
+      <a href="/about/">About</a>
+    </nav>
+  </header>
+  <section aria-label="Introduction">
+    <h1>Hey, I’m <em>Crixs.</em></h1>
+    <p>I’m Taki Guan. I work where manufacturing meets software.</p>
+    <p>I help automotive plants bring production data to the cloud, spot patterns and improve how their lines run.</p>
+  </section>
+  <div class="scene">
+    <canvas tabindex="0" role="slider" aria-label="Rotate the illustrative network with arrow keys or drag" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0"></canvas>
+    <button id="car" aria-label="Show car wireframe" aria-pressed="false">
+      <svg viewBox="0 0 960 230" aria-hidden="true">
+        <defs>
+          <linearGradient id="paint" x2="0" y2="1"><stop stop-color="#d4f8ff"/><stop offset=".26" stop-color="#2799dc"/><stop offset=".53" stop-color="#034a93"/><stop offset=".58" stop-color="#0b7ac3"/><stop offset=".82" stop-color="#03254f"/><stop offset="1" stop-color="#0069a7"/></linearGradient>
+          <pattern id="mesh" width="24" height="14" patternUnits="userSpaceOnUse"><path d="M0 0H24L12 14Z" stroke="#5bddff" fill="#062d50"/></pattern>
+          <g id="wheel"><circle r="45" stroke="#85ddff" fill="#011126" stroke-width="2"/><circle r="34" stroke="#298ac9" fill="#022044" stroke-width="3"/><path fill="none" stroke="#86c5ee" stroke-width="3" d="M-9 -31 9 31M31 -9 -31 9M16 -28 -16 28M28 16 -28 -16"/><circle r="10" fill="#006db7"/><circle r="4" fill="white"/></g>
+          <g id="arm" stroke="#57c5ff" fill="#05284a"><path d="M-39 0V-12L-16 -30H16L39 -12V0Z" fill="url(#paint)"/><path d="M0 -26 -39 -112 28 -166" fill="none" stroke="#097dc1" stroke-width="26"/><path d="M0 -26 -39 -112 28 -166" stroke-width="12" stroke="#084274" fill="none"/><circle cy="-26" r="16"/><circle cx="-39" cy="-112" r="19"/><circle cx="-39" cy="-112" r="9" fill="#168bcc"/><g class="wrist"><path d="M28 -166 82 -98" stroke="#168bcc" stroke-width="19"/><path d="M28 -166 82 -98" stroke-width="6" stroke="#084274"/><circle cx="28" cy="-166" r="14"/><circle cx="82" cy="-98" r="10"/><path d="M82 -88v12l10 9m-10 -9 -9 10" stroke-width="3" fill="none"/></g></g>
+        </defs>
+        <use href="#arm" transform="translate(94 201)"/><use href="#arm" transform="translate(866 201) scale(-1 1)"/>
+        <g transform="translate(195 43)">
+          <path class="body" d="M4 116L17 94 12 68 90 57Q164 4 263 5Q339 4 417 63Q516 68 558 99L571 123 563 142 536 146Q529 81 479 86Q425 85 421 151H155Q150 84 98 86Q43 83 39 145L9 139Z" fill="url(#paint)" stroke="#9fe4ff" stroke-width="2.5"/>
+          <path d="M115 57Q177 14 248 15L239 61Z M268 15Q324 15 392 63L259 61Z" fill="#021e40" stroke="#69c3ff" stroke-width="2"/>
+          <path d="M103 61L140 102 175 142H361L391 84 357 63M240 61L238 115 254 141M182 76H201M286 76H305" fill="none" stroke="#0c3764" stroke-width="2"/>
+          <path d="M19 69L378 82 487 78M159 139L411 118" fill="none" stroke="#81e0ff" stroke-width="1.5"/><path d="M12 78L82 80 47 87H12Z" fill="#ff8c6d"/><path d="M488 92L553 99 551 110 520 107Z" fill="white"/>
+          <use href="#wheel" x="98" y="113"/><use href="#wheel" x="479" y="113"/><text x="265" y="118" fill="white" font-size="13" letter-spacing="2">CRIXS</text>
+        </g>
+        <path d="M0 202H960L932 218H28Z" fill="#03305a" stroke="#299dde"/><path d="M30 210H930" stroke="#2584bb" stroke-width="5" stroke-dasharray="2 10"/>
+      </svg>
+    </button>
+  </div>
+  <footer>
+    <div id="steps" role="group" aria-label="Explore a simulated production signal">
+      <button>Start with evidence.</button><button>Trace the path.</button><button>Verify the outcome.</button>
+    </div>
+    <p id="status" aria-live="polite">Drag the globe or tap the car to explore.</p>
+  </footer>
+</main>
+</html>

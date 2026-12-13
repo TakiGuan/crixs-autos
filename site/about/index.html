@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About — Crixs</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://crixs.autos/about/">
+<link rel="stylesheet" href="/experience/experience.css">
+<style>
+  main { display:grid; grid-template-columns: 57% 43%; align-items:center; min-height:74svh; padding:4vh 0 }
+  h1 { font-size:clamp(40px,4.7vw,68px) }
+  p { margin:1.5em 0; max-width:53ch }
+  article a, #decode { color:var(--ice); text-decoration:underline; text-underline-offset:6px }
+  figure { margin:0; text-align:center }
+  figure svg { width:100%; display:block }
+  #decode { font:20px monospace; letter-spacing:.12em }
+  #hint { display:block; color:var(--muted); font-size:16px }
+  footer { border-top:1px solid var(--rule) }
+  @media(max-width:850px){ main {display:block;padding:0 0 30px} figure {max-width:350px;margin:auto} h1{font-size:clamp(32px,7.6vw,54px)} }
+</style>
+<header>
+  <a class="logo" href="/">Crixs.</a>
+  <nav><a href="/">Home</a><a href="/experience/">Experience</a><a aria-current="page" href="/about/">About</a></nav>
+</header>
+<main>
+  <article>
+    <h1>I’m Taki Guan.<br><em>Online, I go by Crixs.</em></h1>
+    <p>At work, I follow production data from the factory floor to the cloud. After hours, I’m often chasing a different question: what is this program actually doing?</p>
+    <p>I like CTF puzzles, especially the ones that lead me into Python bytecode. A few lines of code can look simple until you see what the interpreter does with them.</p>
+    <a href="https://github.com/TakiGuan" rel="noreferrer">Find me on GitHub</a>
+  </article>
+  <figure hidden>
+    <svg viewBox="-260 -250 520 500" aria-hidden="true" fill="none" stroke-width="1.5"></svg>
+    <button id="decode" aria-describedby="hint">43 72 69 78 73</button>
+    <span id="hint">Decode my nickname</span>
+  </figure>
+</main>
+<footer><span>Start with evidence. Trace the path. Verify the outcome.</span><a href="/experience/">My experience</a></footer>
+<script src="/language.js"></script>
+<script>
+  const mark = document.querySelector('figure svg');
+  function stroke(d, color) {
+    const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d', d);
+    path.setAttribute('stroke', color);
+    mark.append(path);
+  }
+  for (let i = 0; i < 23; i++) {
+    let d = '';
+    for (let j = 0; j < 160; j++) {
+      const angle = (42 + j * 1.75) * Math.PI / 180;
+      const radius = 214 - i*5 + Math.sin(angle*6)*i*.55;
+      d += `${j ? 'L' : 'M'}${(radius*Math.cos(angle)).toFixed(1)} ${(radius*Math.sin(angle)).toFixed(1)}`;
+    }
+    stroke(d, ['#147cb4','#25b8ed','#62d6ff'][Math.floor(i/8)]);
+  }
+  for (let j=0;j<12;j++) stroke(`M${j%4*14} ${9*j-51}h${112-j*2}m15 0h${j*3+3}m17 0h6`, '#56d6ff');
+  mark.parentElement.hidden = false;
+  const button = document.querySelector('#decode');
+  const hex = button.textContent;
+  const nickname = String.fromCharCode(...hex.split(' ').map(byte => parseInt(byte,16)));
+  console.assert(nickname === 'Crixs');
+  let chinese = false;
+  function updateHint() {
+    document.querySelector('#hint').textContent = button.textContent === hex
+      ? (chinese ? '解码昵称' : 'Decode my nickname')
+      : (chinese ? '显示十六进制' : 'Show hexadecimal');
+  }
+  button.onclick = () => {
+    button.textContent = button.textContent === hex ? nickname : hex;
+    updateHint();
+  };
+  setupLanguage({
+    title: '关于我 — Crixs', h1: '我是 Taki Guan。', 'h1 em': '网名是 Crixs。',
+    'article p': '工作时，我追踪生产数据从车间到云端的流向。闲下来，我喜欢琢磨程序是怎么运行的。',
+    'article p + p': '我喜欢做 CTF 题，尤其是和 Python 字节码有关的题。短短几行代码，解释器到底做了什么？',
+    'article a': '我的 GitHub', 'footer a': '了解我的工作'
+  }, zh => { chinese = zh; updateHint(); });
+</script>
+</html>
