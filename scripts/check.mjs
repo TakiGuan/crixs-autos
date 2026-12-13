@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { Script } from 'node:vm';
+
+const mode = process.argv[2];
+const hosts = { preview: 'preview.crixs.autos', production: 'crixs.autos' };
+if (mode) assert.ok(Object.hasOwn(hosts, mode));
+const root = new URL('../site/', import.meta.url);
+const files = readdirSync(root, { recursive: true }).map(path => path.replaceAll('\\', '/'))
+  .filter(path => !path.endsWith('/') && statSync(new URL(path, root)).isFile());
+const pages = ['index.html', 'experience/index.html', 'about/index.html'];
+const read = path => readFileSync(new URL(path, root), 'utf8');
+for (const page of pages) {
+  const html = read(page);
+  const base = new URL(page, 'https://site.invalid/');
+  let scripts = '';
+  for (const [, src, inline] of html.matchAll(/<script(?: defer)?(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g)) {
+    scripts += (src ? read(new URL(src, base).pathname.slice(1)) : inline) + '\n';
+  }
+  new Script(scripts, { filename: page });
+  assert.match(scripts, /function setupLanguage\(/);
+  assert.match(scripts, /setupLanguage\(\{[\s\S]*?\p{Script=Han}/u);
+  for (const [, link] of html.matchAll(/\b(?:src|href)="([^"]+)"/g)) {
+    const url = new URL(link, base);
+    if (url.origin !== base.origin) continue;
+    const path = url.pathname.slice(1).replace(/(^$|\/$)/, '$1index.html');
+    assert.ok(readFileSync(new URL(path, root)).length, `${page}: ${link}`);
+  }
+}
+const topics = read('experience/experience.js');
+const counts = topics.split('const chineseTopics =').map(s => (s.match(/\bquestion:/g) || []).length);
+assert.deepEqual(counts, [6, 6], 'Expected six topics per language');
+console.log('Checked page scripts, local links and bilingual content markers.');
+
+if (mode) {
+  for (const path of files) {
+    const url = `https://${hosts[mode]}/${path.replace(/index\.html$/, '')}`;
+    const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(15000) });
+    assert.equal(response.status, 200, url);
+    assert.equal(response.headers.get('x-robots-tag'), mode === 'preview' ? 'noindex, nofollow' : null, url);
+    assert.ok(Buffer.from(await response.arrayBuffer()).equals(readFileSync(new URL(path, root))), `Unexpected content at ${url}`);
+  }
+  console.log(`Verified ${files.length} deployed files on ${hosts[mode]}.`);
+}
