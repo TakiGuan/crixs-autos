@@ -2,17 +2,19 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { Script } from 'node:vm';
 
-const mode = process.argv[2];
+const demo = process.argv[2] === '--demo';
+const mode = demo ? undefined : process.argv[2];
 const hosts = { preview: 'preview.crixs.autos', production: 'crixs.autos' };
 if (mode) assert.ok(Object.hasOwn(hosts, mode));
-const root = new URL('../site/', import.meta.url);
+const root = new URL(demo ? '../demo-dist/' : '../dist/', import.meta.url);
 const files = readdirSync(root, { recursive: true }).map(path => path.replaceAll('\\', '/'))
-  .filter(path => !path.endsWith('/') && statSync(new URL(path, root)).isFile());
-const pages = ['index.html', 'experience/index.html', 'about/index.html'];
+  .filter(path => path !== '_headers' && statSync(new URL(path, root)).isFile());
+const pages = files.filter(path => path.endsWith('.html'));
+for (const required of ['index.html', 'experience/index.html', 'about/index.html']) assert.ok(pages.includes(required));
 const read = path => readFileSync(new URL(path, root), 'utf8');
 for (const page of pages) {
   const html = read(page);
-  const base = new URL(page, 'https://site.invalid/');
+  const base = new URL(page.replace(/index\.html$/, ''), 'https://site.invalid/');
   let scripts = '';
   for (const [, src, inline] of html.matchAll(/<script(?: defer)?(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g)) {
     scripts += (src ? read(new URL(src, base).pathname.slice(1)) : inline) + '\n';
@@ -23,7 +25,8 @@ for (const page of pages) {
   for (const [, link] of html.matchAll(/\b(?:src|href)="([^"]+)"/g)) {
     const url = new URL(link, base);
     if (url.origin !== base.origin) continue;
-    const path = url.pathname.slice(1).replace(/(^$|\/$)/, '$1index.html');
+    const path = url.pathname.slice(1) + (url.pathname.endsWith('/') ? 'index.html' : '');
+    assert.ok(files.includes(decodeURIComponent(path)), `Missing target in ${page}: ${link}`);
     assert.ok(readFileSync(new URL(path, root)).length, `${page}: ${link}`);
   }
 }

@@ -17,7 +17,11 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      - run: bash -n preview.sh && node scripts/check.mjs
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.22.1'
+      - run: npm ci --ignore-scripts
+      - run: bash -n preview.sh && npm test
 
   deploy:
     needs: check
@@ -38,13 +42,16 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24.22.1'
+      - run: npm ci --ignore-scripts
       - run: npm install --global cf@1.1.0
       - name: Build and verify the deployment target
+        id: build
         run: |
           if [[ $MODE == preview ]]; then
             bash preview.sh
           else
-            cf deploy ./site --mode production --dry-run
+            npm run build
+            cf deploy ./dist --mode production --dry-run
             plan=$(cf workers triggers deploy --prebuilt --mode production --dry-run 2>&1)
             printf '%s\n' "$plan"
             [[ $plan == *'crixs-home triggers:'* && $plan == *' crixs.autos (custom domain)'* && $plan != *'preview.crixs.autos'* ]]
@@ -59,4 +66,5 @@ jobs:
           [[ $(git ls-remote origin "$GITHUB_REF" | cut -f1) == "$GITHUB_SHA" ]] || { echo 'Refusing a stale deployment'; exit 1; }
           cf deploy --prebuilt --mode "$MODE"
       - name: Verify published files and indexing policy
+        working-directory: ${{ steps.build.outputs.stage || '.' }}
         run: node scripts/check.mjs "$MODE"
