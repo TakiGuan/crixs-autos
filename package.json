@@ -1,0 +1,14 @@
+{
+  "name": "crixs-autos",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.mjs && node scripts/check.mjs",
+    "demo": "node scripts/build.mjs --demo && node scripts/check.mjs --demo",
+    "test": "npm run build && npm run demo && node scripts/test-notes.mjs"
+  },
+  "dependencies": {
+    "markdown-it": "15.0.3",
+    "shiki": "4.6.1",
+    "yaml": "2.9.1"
+  }
+}

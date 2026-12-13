@@ -5,7 +5,7 @@ function setupLanguage(labels, render) {
   document.querySelector('nav').append(toggle);
   const translations = [];
   for (const [selector, chinese] of Object.entries({
-    'nav a[href="/"]': '首页', 'nav a[href="/experience/"]': '我的工作', 'nav a[href="/about/"]': '关于我',
+    'nav a[href="/"]': '首页', 'nav a[href="/experience/"]': '我的工作', 'nav a[href="/notes/"]': '随笔', 'nav a[href="/about/"]': '关于我',
     'footer > span': '从事实出发，追踪过程，验证结果。', ...labels
   })) {
     const element = document.querySelector(selector);

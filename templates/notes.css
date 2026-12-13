@@ -1,0 +1,36 @@
+body{background:linear-gradient(#061e36,#020f20 680px);font-size:18px}
+[hidden],html:lang(en) .zh,html:lang(zh) .en{display:none}
+main{max-width:880px;margin:clamp(24px,6vh,72px) auto 9vh;overflow-wrap:anywhere}
+.sample,.meta,.tags,.filters,.back,.adjacent{font-size:15px;letter-spacing:.02em;color:#a5c7df}
+.sample{display:block;color:#ffd18a;margin-bottom:18px}
+h1{font-size:clamp(56px,6vw,86px);margin:0 0 14px}
+h1:lang(zh),h2:lang(zh){letter-spacing:.02em}
+.intro{font-size:clamp(18px,2vw,23px)}
+.filters{display:flex;flex-wrap:wrap;gap:0 1.6em;margin:32px 0 10px}
+.filters [aria-pressed=true]{border-bottom:2px solid var(--ice)}
+.entry,footer,.adjacent{border-top:1px solid var(--rule)}
+.entry{padding:32px 0 18px}
+.entry h2{font-size:clamp(26px,3vw,37px);margin:9px 0 6px;line-height:1.35}
+.entry h2 a,.prose a,.adjacent a{display:inline;min-height:0}
+.entry p{line-height:1.65}
+.tags{margin-top:6px;color:var(--ice);word-spacing:.45em}
+.tags a{word-spacing:normal}
+.post{max-width:720px;margin:auto}
+.back,.adjacent{display:flex;justify-content:space-between;gap:24px}
+.back a,.prose a{color:var(--ice)}
+.post h1{font-size:clamp(32px,4.8vw,58px);line-height:1.25;margin:28px 0 22px}
+.prose{border-top:1px solid var(--rule);margin:22px 0 60px;padding-top:12px;line-height:1.85}
+.prose p{margin:1.25em 0;max-width:none;color:#d3e4f2}
+.prose h2{font-size:1.6em;margin:1.6em 0 .6em;line-height:1.35}
+.prose a{text-decoration:underline;text-underline-offset:4px}
+.prose img{max-width:100%;height:auto}
+.prose blockquote{margin:2em 0;padding-left:1.2em;border-left:2px solid var(--ice)}
+.prose table,.prose pre{display:block;overflow:auto;font-size:.9em}
+.prose pre{padding:1.2em;line-height:1.55;border:1px solid var(--rule);background:#07192a}
+.prose code{font-family:Consolas,monospace}
+.prose td,.prose th{padding:.45em .8em;border-bottom:1px solid var(--rule);text-align:left}
+.adjacent{padding:24px 0}
+.adjacent>div{max-width:48%}
+.adjacent>div:last-child{text-align:right}
+.adjacent a{display:block;color:var(--ice);margin-top:6px}
+@media(max-width:600px){body{font-size:17px}.entry{padding:24px 0 10px}.filters{gap:0 14px;font-size:14px}.meta,.tags{font-size:14px}.filters{margin-top:20px}.post h1{margin-top:18px}}
