@@ -105,6 +105,7 @@ show(0);
 setupLanguage({
   title: '我的工作 — Crixs', h1: '我如何与', 'h1 em': '工厂协作',
   'main > p': '从平台上线到日常运营，和现场团队一起改进生产。',
+  '#journey': '交互式 3D 演示：一包数据的旅程',
   section: '了解我的工作', '#topics': '工作领域', select: '工作领域', '.scene span': '生产线'
 }, zh => {
   chinese = zh;
