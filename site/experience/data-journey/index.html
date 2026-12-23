@@ -3,32 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#020f20">
+<meta name="description" content="Interactive 3D digital twin tracing one industrial signal from PLC memory bytes to an operator screen.">
 <title>Industrial Data Journey · 3D Digital Twin</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://crixs.autos/experience/data-journey/">
 <style>
   :root {
-    --action-blue: #0057b7;
-    --action-blue-hover: #0b67cb;
-    --action-blue-active: #004a9d;
-    --ink: #1f272e;
-    --subtle: #475968;
-    --subtler: #556b7c;
-    --surface: #ffffff;
-    --surface-subtle: #f6f7f9;
-    --surface-sunken: #eef1f4;
-    --border: #e1e6ea;
-    --border-bold: #8fa3b2;
-    --info-subtle: #dbebfc;
-    --success: #007a59;
-    --success-subtle: #cef3e9;
-    --warning: #e5bc29;
-    --warning-subtle: #f7eab9;
-    --danger: #d60c28;
-    --danger-subtle: #fde1e5;
+    color-scheme: dark;
+    --bg: #020f20;
+    --bg-mid: #062343;
+    --surface: rgba(4, 22, 44, 0.86);
+    --surface-solid: #04162c;
+    --surface-subtle: rgba(7, 32, 60, 0.78);
+    --surface-sunken: rgba(2, 15, 32, 0.82);
+    --ink: #eff8ff;
+    --subtle: #bad5eb;
+    --subtler: #8ab4d4;
+    --border: #275070;
+    --border-bold: #407ba5;
+    --ice: #76ddff;
+    --ice-soft: rgba(118, 221, 255, 0.14);
+    --amber: #ffd08a;
+    --amber-soft: rgba(255, 208, 138, 0.16);
+    --mint: #70ffe6;
+    --mint-soft: rgba(112, 255, 230, 0.14);
     --radius-sm: 4px;
-    --radius-md: 6px;
-    --radius-lg: 8px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --serif: Georgia, "Times New Roman", serif;
     --mono: "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, monospace;
   }
   * { box-sizing: border-box; }
@@ -37,14 +40,16 @@
     margin: 0;
     font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif;
     color: var(--ink);
-    background: #e9eef3;
+    background: linear-gradient(180deg, #020f20 0%, #062343 52%, #020f20 100%);
     font-size: 14px;
     line-height: 1.5;
     overflow: hidden;
+    accent-color: var(--ice);
   }
+  ::selection { background: rgba(118, 221, 255, 0.28); color: #ffffff; }
   button { font-family: inherit; }
-  button:focus-visible, .node-label:focus-visible {
-    outline: 2px solid #4da3ff;
+  button:focus-visible, a:focus-visible, .node-label:focus-visible, canvas:focus-visible {
+    outline: 2px solid var(--ice);
     outline-offset: 2px;
   }
 
@@ -53,280 +58,401 @@
     height: 64px;
     display: flex;
     align-items: center;
-    gap: 24px;
-    padding: 0 18px;
-    background: var(--ink);
-    color: #fff;
+    gap: 20px;
+    padding: 0 20px;
+    background: rgba(2, 15, 32, 0.9);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--rule, var(--border));
+    color: var(--ink);
     position: relative;
     z-index: 30;
   }
-  .brand { display: flex; align-items: center; gap: 10px; min-width: 240px; }
-  .mark {
-    width: 34px; height: 34px; border-radius: 8px;
-    background: var(--action-blue);
-    display: grid; place-items: center; flex: none;
+  .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .brand-logo {
+    font: italic 28px/1 var(--serif);
+    color: var(--ice);
+    text-decoration: none;
+    letter-spacing: -0.02em;
+    flex: none;
   }
-  .brand strong { display: block; font-size: 15px; line-height: 1.2; letter-spacing: .01em; }
-  .brand span { display: block; font-size: 11px; color: #a9bac8; line-height: 1.3; }
-  .tabs { display: flex; align-self: stretch; gap: 2px; }
+  .brand-logo:hover { color: #abf4ff; }
+  .brand-sep { width: 1px; height: 22px; background: var(--border); flex: none; }
+  .brand-meta { min-width: 0; }
+  .brand strong { display: block; font: 400 16px/1.2 var(--serif); letter-spacing: -0.01em; color: var(--ink); white-space: nowrap; }
+  .brand span { display: block; font-size: 12px; color: var(--subtler); line-height: 1.3; white-space: nowrap; }
+  .tabs { display: flex; align-self: stretch; gap: 4px; }
   .tabrow { display: flex; align-items: stretch; align-self: stretch; flex: 1; min-width: 0; gap: 12px; }
-  .lang-btn, #language { align-self: center; margin-left: auto; flex: none; min-width: 44px; justify-content: center; padding: 6px 11px; }
+  #language {
+    align-self: center;
+    margin-left: auto;
+    flex: none;
+    min-width: 44px;
+    justify-content: center;
+    padding: 6px 12px;
+    border: 1px solid var(--border-bold);
+    background: rgba(6, 35, 67, 0.55);
+    color: var(--ice);
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+  }
+  #language:hover { background: var(--ice-soft); border-color: var(--ice); }
   .view-tab {
     position: relative;
     background: none; border: 0;
-    color: #aebdca;
+    color: var(--subtle);
     padding: 0 14px;
     font-size: 13.5px; font-weight: 600;
     cursor: pointer;
+    white-space: nowrap;
+    transition: color .15s ease;
   }
-  .view-tab:hover { color: #fff; }
-  .view-tab[aria-selected="true"] { color: #fff; }
+  .view-tab:hover { color: var(--ink); }
+  .view-tab[aria-selected="true"] { color: var(--ice); }
   .view-tab[aria-selected="true"]::after {
     content: ""; position: absolute; left: 12px; right: 12px; bottom: 0;
-    height: 3px; background: #4da3ff; border-radius: 3px 3px 0 0;
+    height: 2px; background: var(--ice); border-radius: 2px 2px 0 0;
   }
   .actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
-  .btn, #language {
+  .btn {
     border: 1px solid var(--border-bold);
-    background: #fff; color: var(--ink);
+    background: rgba(6, 35, 67, 0.55);
+    color: var(--ink);
     border-radius: 999px;
     padding: 7px 14px;
     font-size: 12.5px; font-weight: 600;
     cursor: pointer;
     display: inline-flex; align-items: center; gap: 6px;
+    white-space: nowrap;
+    transition: background .15s ease, border-color .15s ease, color .15s ease;
   }
-  .btn:hover { background: var(--surface-subtle); }
-  .btn.ghost, #language { background: transparent; color: #dbe5ed; border-color: #4b5b68; }
-  .btn.ghost:hover, #language:hover { background: rgba(255,255,255,.08); }
+  .btn:hover { background: var(--ice-soft); border-color: var(--ice); color: #ffffff; }
+  .btn.ghost { background: transparent; color: var(--subtle); border-color: var(--border); }
+  .btn.ghost:hover { background: rgba(118, 221, 255, 0.1); border-color: var(--border-bold); color: var(--ink); }
   a.btn { text-decoration: none; }
-  .btn.primary { background: var(--action-blue); border-color: var(--action-blue); color: #fff; }
-  .btn.primary:hover { background: var(--action-blue-hover); }
-  .btn.small { padding: 5px 10px; font-size: 11.5px; }
+  .btn.primary { background: rgba(118, 221, 255, 0.16); border-color: var(--ice); color: var(--ice); }
+  .btn.primary:hover { background: rgba(118, 221, 255, 0.26); color: #ffffff; }
+  .btn.small { padding: 6px 12px; font-size: 12px; }
   .btn svg { width: 13px; height: 13px; }
 
   /* ---------- Stage ---------- */
   .stage {
     position: relative;
-    height: calc(100vh - 64px);
-    min-height: 560px;
+    height: calc(100svh - 64px);
+    min-height: 540px;
     overflow: hidden;
-    background: #e9eef3;
+    background: radial-gradient(ellipse at 50% 42%, #062343 0%, #020f20 74%);
   }
   #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-  .stage.mode-overlay #gl { filter: blur(2px) saturate(.78) brightness(.93); }
+  .stage.mode-overlay #gl { filter: blur(3px) brightness(.6); }
   .stage.mode-overlay .labels, .stage.mode-overlay .hud,
-  .stage.mode-overlay .inspector, .stage.mode-overlay .dock { opacity: 0; pointer-events: none; }
-  .labels, .hud, .inspector, .dock, #gl { transition: opacity .2s ease, filter .2s ease; }
+  .stage.mode-overlay .inspector, .stage.mode-overlay .inspector-reopen,
+  .stage.mode-overlay .dock { opacity: 0; pointer-events: none; }
+  .labels, .hud, .inspector, .inspector-reopen, .dock, #gl { transition: opacity .22s ease, filter .22s ease, transform .24s cubic-bezier(.16,1,.3,1); }
 
   .labels { position: absolute; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
   .node-label {
     position: absolute; left: 0; top: 0;
     pointer-events: auto;
-    display: inline-flex; align-items: center; gap: 5px;
-    background: #fff; color: var(--ink);
-    border: 1px solid #c5d1dc;
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(4, 22, 44, 0.86);
+    backdrop-filter: blur(8px);
+    color: var(--ink);
+    border: 1px solid var(--border);
     border-radius: 999px;
-    padding: 4px 9px 4px 5px;
-    font-size: 11.5px; font-weight: 600; line-height: 1;
+    padding: 5px 11px 5px 6px;
+    font-size: 12px; font-weight: 600; line-height: 1.1;
     white-space: nowrap;
     cursor: pointer;
-    box-shadow: 0 4px 12px rgba(15, 30, 45, .12);
+    box-shadow: 0 8px 20px rgba(0, 6, 16, 0.45);
     transition: background .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease;
   }
   .node-label .n {
-    display: inline-flex; width: 17px; height: 17px; align-items: center; justify-content: center;
-    border-radius: 50%; background: var(--surface-sunken); color: var(--subtle);
-    font: 700 9.5px/1 var(--mono);
+    display: inline-flex; min-width: 20px; height: 20px; padding: 0 4px;
+    align-items: center; justify-content: center;
+    border-radius: 999px; background: rgba(118, 221, 255, 0.12); color: var(--ice);
+    font: 700 11.5px/1 var(--mono);
+    font-variant-numeric: tabular-nums;
   }
-  .node-label:hover { border-color: var(--action-blue); }
+  .node-label:hover { border-color: var(--ice); background: rgba(6, 35, 67, 0.94); }
   .node-label[aria-current="true"] {
-    background: var(--action-blue); border-color: var(--action-blue); color: #fff;
-    box-shadow: 0 6px 18px rgba(0, 87, 183, .32);
+    background: rgba(10, 48, 86, 0.95);
+    border-color: var(--ice);
+    color: #ffffff;
+    box-shadow: 0 8px 24px rgba(0, 12, 28, 0.55);
   }
-  .node-label[aria-current="true"] .n { background: rgba(255,255,255,.22); color: #fff; }
+  .node-label[aria-current="true"] .n { background: var(--ice); color: #020f20; }
 
-  /* ---------- HUD ---------- */
+  /* ---------- HUD (compact collapsible) ---------- */
   .hud {
     position: absolute; left: 16px; top: 16px; z-index: 10;
-    width: 318px;
-    background: #fff; border: 1px solid var(--border); border-radius: 10px;
-    padding: 13px 15px;
-    box-shadow: 0 8px 24px rgba(15, 30, 45, .10);
+    width: 300px;
+    background: var(--surface);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 12px 14px;
+    box-shadow: 0 12px 32px rgba(0, 6, 16, 0.48);
   }
-  .hud h1 { margin: 0 0 3px; font-size: 17px; letter-spacing: -.01em; }
-  .hud p { margin: 0; font-size: 12px; color: var(--subtle); line-height: 1.45; }
-  .hints { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 9px; font-size: 11px; color: var(--subtle); }
+  .hud-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .hud h1 { margin: 0 0 4px; font: 400 19px/1.18 var(--serif); letter-spacing: -0.02em; color: var(--ink); }
+  .hud-toggle {
+    flex: none;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--subtle);
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .hud-toggle:hover { border-color: var(--ice); color: var(--ice); }
+  .hud.collapsed .hud-body { display: none; }
+  .hud.collapsed h1 { margin-bottom: 0; font-size: 16px; }
+  .hud p { margin: 0; font-size: 12.5px; color: var(--subtle); line-height: 1.5; }
+  .hints { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 9px; font-size: 12px; color: var(--subtler); }
   .hints span { display: inline-flex; align-items: center; gap: 4px; }
-  .hints svg { width: 13px; height: 13px; color: var(--subtle); }
-  .legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; font-size: 11px; color: var(--subtle); }
-  .legend span { display: inline-flex; align-items: center; gap: 5px; }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--action-blue); }
-  .dot.signal { background: var(--success); }
+  .hints svg { width: 13px; height: 13px; color: var(--ice); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 9px; padding-top: 8px; border-top: 1px solid rgba(39, 80, 112, 0.65); font-size: 12px; color: var(--subtle); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); }
+  .dot.enriched { background: var(--mint); }
 
-  /* ---------- Inspector ---------- */
+  /* ---------- Inspector (collapsible dark-glass drawer) ---------- */
   .inspector {
-    position: absolute; right: 16px; top: 16px; bottom: 16px; width: 392px; z-index: 12;
-    background: #fff; border: 1px solid var(--border); border-radius: 12px;
-    box-shadow: 0 16px 40px rgba(15, 30, 45, .16);
+    position: absolute; right: 16px; top: 16px; bottom: 16px; width: 368px; z-index: 12;
+    background: var(--surface);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 18px 48px rgba(0, 6, 16, 0.58);
     display: flex; flex-direction: column; overflow: hidden;
   }
+  .stage.inspector-collapsed .inspector {
+    transform: translateX(calc(100% + 24px));
+    opacity: 0;
+    pointer-events: none;
+  }
+  .inspector-reopen {
+    position: absolute; right: 16px; top: 16px; z-index: 12;
+    background: var(--surface);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border-bold);
+    color: var(--ice);
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-size: 12.5px; font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 10px 28px rgba(0, 6, 16, 0.45);
+    display: none;
+    align-items: center; gap: 6px;
+  }
+  .inspector-reopen:hover { border-color: var(--ice); background: rgba(6, 35, 67, 0.94); color: #ffffff; }
+  .stage.inspector-collapsed .inspector-reopen { display: inline-flex; }
   .inspector-head { padding: 14px 16px 12px; border-bottom: 1px solid var(--border); flex: none; }
-  .inspector-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+  .inspector-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
   .zone {
-    display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: .04em;
-    color: var(--action-blue); background: var(--info-subtle);
-    border-radius: 999px; padding: 3px 9px;
+    display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .02em;
+    color: var(--ice); background: var(--ice-soft);
+    border: 1px solid rgba(118, 221, 255, 0.28);
+    border-radius: 999px; padding: 3px 10px;
+    font-variant-numeric: tabular-nums;
   }
+  .inspector-head-actions { display: inline-flex; align-items: center; gap: 10px; }
   .follow-btn {
-    background: none; border: 0; padding: 0;
-    color: var(--action-blue); font-size: 11.5px; font-weight: 600; cursor: pointer;
-    text-decoration: underline; text-underline-offset: 2px;
+    background: none; border: 0; padding: 2px 0;
+    color: var(--ice); font-size: 12px; font-weight: 600; cursor: pointer;
+    text-decoration: underline; text-underline-offset: 3px;
   }
-  .inspector h2 { margin: 0 0 3px; font-size: 21px; line-height: 1.2; letter-spacing: -.015em; }
-  .tagline { margin: 0; font-size: 12.5px; color: var(--action-blue); font-weight: 600; }
-  .inspector-body { padding: 12px 16px 16px; overflow: auto; flex: 1; }
-  .body-copy { margin: 0 0 12px; font-size: 13px; color: #2d3942; line-height: 1.6; }
-  .facts { margin: 0 0 14px; display: grid; grid-template-columns: 86px minmax(0, 1fr); border-top: 1px solid var(--border); }
-  .facts dt, .facts dd { margin: 0; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
-  .facts dt { color: var(--subtle); }
+  .follow-btn:hover { color: #ffffff; }
+  .inspector-close {
+    background: transparent; border: 1px solid var(--border);
+    color: var(--subtle); border-radius: 999px;
+    padding: 3px 9px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+  }
+  .inspector-close:hover { border-color: var(--ice); color: var(--ice); }
+  .inspector h2 { margin: 0 0 4px; font: 400 22px/1.2 var(--serif); letter-spacing: -0.015em; color: var(--ink); }
+  .tagline { margin: 0; font-size: 13px; color: var(--amber); font-weight: 500; }
+  .inspector-tabs {
+    display: flex; gap: 4px; padding: 8px 16px 0;
+    border-bottom: 1px solid var(--border); flex: none;
+  }
+  .inspector-tab {
+    background: none; border: 0; border-bottom: 2px solid transparent;
+    color: var(--subtler); padding: 6px 10px 8px;
+    font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  .inspector-tab:hover { color: var(--ink); }
+  .inspector-tab[aria-selected="true"] { color: var(--ice); border-bottom-color: var(--ice); }
+  .mobile-stepper {
+    display: none; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 12px; border-bottom: 1px solid var(--border);
+    background: rgba(2, 15, 32, 0.55); flex: none;
+  }
+  .mobile-stepper span { font-size: 12px; color: var(--subtle); font-variant-numeric: tabular-nums; }
+  .inspector-body { padding: 14px 16px 16px; overflow: auto; flex: 1; scrollbar-color: var(--border-bold) transparent; }
+  .body-copy { margin: 0 0 12px; font-size: 13.5px; color: var(--subtle); line-height: 1.65; text-wrap: pretty; }
+  .facts { margin: 0 0 12px; display: grid; grid-template-columns: 90px minmax(0, 1fr); border-top: 1px solid var(--border); }
+  .facts dt, .facts dd { margin: 0; padding: 8px 0; border-bottom: 1px solid rgba(39, 80, 112, 0.65); font-size: 12.5px; }
+  .facts dt { color: var(--subtler); }
   .facts dd { color: var(--ink); overflow-wrap: anywhere; }
-  .section-title { display: flex; align-items: center; justify-content: space-between; margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .05em; color: var(--subtle); text-transform: uppercase; }
-  .copy-btn { background: #fff; border: 1px solid var(--border-bold); border-radius: 999px; padding: 3px 9px; font-size: 10.5px; color: var(--subtle); cursor: pointer; }
-  .copy-btn:hover { background: var(--surface-subtle); }
-  .config-card { background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 8px; padding: 10px 11px; margin-bottom: 14px; }
-  .config-code { margin: 0; font-family: var(--mono); font-size: 11px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; color: #22313d; }
-  .payload-card { background: #f4f8fd; border: 1px solid #cfe0f2; border-radius: 8px; padding: 10px 11px; margin-bottom: 14px; }
-  .payload-card .config-code { color: #123b63; }
-  .payload-note { margin: 8px 0 0; font-size: 11.5px; color: var(--subtle); }
-  .source { font-size: 10.5px; color: var(--subtle); line-height: 1.5; overflow-wrap: anywhere; }
-  .source code { font-family: var(--mono); font-size: 10px; color: var(--subtler); }
+  .section-title { display: flex; align-items: center; justify-content: space-between; margin: 0 0 7px; font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--subtler); text-transform: uppercase; }
+  .copy-btn { background: transparent; border: 1px solid var(--border-bold); border-radius: 999px; padding: 3px 10px; font-size: 11.5px; color: var(--ice); cursor: pointer; }
+  .copy-btn:hover { background: var(--ice-soft); border-color: var(--ice); }
+  .config-card { background: var(--surface-sunken); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; margin-bottom: 14px; }
+  .config-code { margin: 0; font-family: var(--mono); font-size: 12px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; color: #d5ecff; }
+  .payload-card { background: rgba(7, 38, 68, 0.72); border: 1px solid var(--border-bold); border-radius: var(--radius-md); padding: 10px 12px; margin-bottom: 10px; }
+  .payload-card .config-code { color: var(--mint); }
+  .payload-note { margin: 8px 0 0; font-size: 12.5px; color: var(--subtle); line-height: 1.5; text-wrap: pretty; }
+  .source { font-size: 12px; color: var(--subtler); line-height: 1.5; overflow-wrap: anywhere; }
+  .source code { font-family: var(--mono); font-size: 11.5px; color: var(--subtle); }
 
   /* ---------- Bottom dock ---------- */
   .dock {
-    position: absolute; left: 16px; right: 424px; bottom: 16px; z-index: 11;
-    background: var(--ink); color: #fff;
-    border-radius: 12px; padding: 9px 10px 8px;
-    box-shadow: 0 12px 30px rgba(15, 30, 45, .22);
+    position: absolute; left: 16px; right: 400px; bottom: 16px; z-index: 11;
+    background: rgba(2, 15, 32, 0.88);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    color: var(--ink);
+    border-radius: var(--radius-lg); padding: 9px 10px 8px;
+    box-shadow: 0 14px 36px rgba(0, 6, 16, 0.55);
+    transition: right .24s cubic-bezier(.16,1,.3,1), opacity .2s ease;
   }
+  .stage.inspector-collapsed .dock { right: 16px; }
   .dock-row { display: flex; align-items: center; gap: 6px; }
   .dock-btn {
-    flex: none; background: #2c3944; color: #fff; border: 1px solid #465663;
-    border-radius: 999px; padding: 6px 11px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    flex: none; background: rgba(6, 35, 67, 0.7); color: var(--ink); border: 1px solid var(--border-bold);
+    border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
   }
-  .dock-btn:hover { background: #374652; }
-  .stage-track { flex: 1; display: flex; gap: 4px; overflow-x: auto; padding: 2px; scrollbar-width: thin; }
+  .dock-btn:hover { background: var(--ice-soft); border-color: var(--ice); color: #ffffff; }
+  .stage-track { flex: 1; display: flex; gap: 4px; overflow-x: auto; padding: 2px; scrollbar-width: thin; scrollbar-color: var(--border-bold) transparent; }
   .stage-btn {
-    flex: none; display: inline-flex; align-items: center; gap: 4px;
-    background: transparent; color: #c5d0da; border: 1px solid transparent;
-    border-radius: 999px; padding: 5px 8px; font-size: 11px; white-space: nowrap; cursor: pointer;
+    flex: none; display: inline-flex; align-items: center; gap: 5px;
+    background: transparent; color: var(--subtle); border: 1px solid transparent;
+    border-radius: 999px; padding: 5px 10px; font-size: 12px; white-space: nowrap; cursor: pointer;
   }
-  .stage-btn:hover { background: rgba(255,255,255,.08); color: #fff; }
-  .stage-btn .num { font: 700 9px/1 var(--mono); color: #8ea2b2; }
-  .stage-btn[aria-current="step"] { background: #fff; color: #0b3d73; font-weight: 700; }
-  .stage-btn[aria-current="step"] .num { color: #0b5fae; }
-  .dock-note { display: flex; gap: 8px; margin-top: 6px; padding: 0 4px; font-size: 11.5px; color: #aebdca; white-space: nowrap; overflow: hidden; }
-  .dock-note strong { color: #fff; flex: none; }
+  .stage-btn:hover { background: rgba(118, 221, 255, 0.1); color: #ffffff; }
+  .stage-btn .num { font: 700 11.5px/1 var(--mono); color: var(--subtler); font-variant-numeric: tabular-nums; }
+  .stage-btn[aria-current="step"] { background: rgba(118, 221, 255, 0.18); border-color: var(--ice); color: #ffffff; font-weight: 600; }
+  .stage-btn[aria-current="step"] .num { color: var(--ice); }
+  .dock-note { display: flex; gap: 8px; margin-top: 6px; padding: 0 4px; font-size: 12px; color: var(--subtler); white-space: nowrap; overflow: hidden; }
+  .dock-note strong { color: var(--ice); flex: none; font-variant-numeric: tabular-nums; }
   .dock-note span { overflow: hidden; text-overflow: ellipsis; }
 
   /* ---------- Overlays ---------- */
   .overlay {
     position: absolute; inset: 18px; z-index: 20;
-    background: #fff; border: 1px solid var(--border); border-radius: 12px;
-    box-shadow: 0 28px 70px rgba(10, 25, 40, .28);
-    overflow: auto; padding: 24px 28px 22px;
+    background: rgba(3, 18, 37, 0.96);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 28px 70px rgba(0, 6, 16, 0.72);
+    overflow: auto; padding: 24px 28px 24px;
     display: none;
+    color: var(--ink);
+    scrollbar-color: var(--border-bold) transparent;
   }
   .overlay.active { display: block; }
   .overlay-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 14px; }
-  .overlay h1 { margin: 0 0 5px; font-size: 24px; line-height: 1.2; letter-spacing: -.02em; }
-  .lead { margin: 0; color: var(--subtle); font-size: 13.5px; max-width: 860px; line-height: 1.55; }
-  .link-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: 14px 0 16px; }
-  .link-chips-label { font-size: 11.5px; color: var(--subtle); margin-right: 2px; }
-  .chip-btn { background: #fff; border: 1px solid var(--border-bold); border-radius: 999px; padding: 5px 11px; font-size: 11.5px; color: var(--ink); cursor: pointer; }
-  .chip-btn:hover { background: var(--surface-subtle); }
-  .chip-btn[aria-pressed="true"] { background: var(--action-blue); border-color: var(--action-blue); color: #fff; font-weight: 600; }
+  .overlay h1, .overlay .overlay-title { margin: 0 0 6px; font: 400 28px/1.18 var(--serif); letter-spacing: -0.02em; color: var(--ink); }
+  .lead { margin: 0; color: var(--subtle); font-size: 14px; max-width: 72ch; line-height: 1.6; }
+  .link-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0 16px; }
+  .link-chips-label { font-size: 12.5px; color: var(--subtler); margin-right: 2px; }
+  .chip-btn { background: rgba(6, 35, 67, 0.6); border: 1px solid var(--border-bold); border-radius: 999px; padding: 6px 12px; font-size: 12px; color: var(--ink); cursor: pointer; }
+  .chip-btn:hover { background: var(--ice-soft); border-color: var(--ice); }
+  .chip-btn[aria-pressed="true"] { background: var(--ice); border-color: var(--ice); color: #020f20; font-weight: 700; }
 
   .mapping-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; perspective: 1400px; }
   .map-col {
     background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 10px;
     overflow: hidden; transform: translateZ(0);
-    transition: transform .2s ease, box-shadow .2s ease;
+    transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
   }
-  .map-col:hover { transform: translateY(-3px) rotateX(1.2deg); box-shadow: 0 14px 30px rgba(15, 30, 45, .12); }
-  .map-col-head { padding: 12px 12px 10px; background: #fff; border-bottom: 1px solid var(--border); min-height: 96px; }
-  .map-layer { font: 700 10px/1.2 var(--mono); letter-spacing: .07em; color: var(--action-blue); }
-  .map-col h3 { margin: 5px 0 2px; font-size: 13.5px; line-height: 1.3; }
-  .map-col-head p { margin: 0; font-size: 11.5px; color: var(--subtle); }
+  .map-col:hover { transform: translateY(-2px); border-color: var(--border-bold); box-shadow: 0 14px 30px rgba(0, 6, 16, 0.45); }
+  .map-col-head { padding: 12px 12px 10px; background: rgba(4, 22, 44, 0.9); border-bottom: 1px solid var(--border); min-height: 96px; }
+  .map-layer { font: 700 11.5px/1.2 var(--mono); letter-spacing: .06em; color: var(--ice); }
+  .map-col h3 { margin: 6px 0 3px; font-size: 14px; line-height: 1.3; color: var(--ink); }
+  .map-col-head p { margin: 0; font-size: 12px; color: var(--subtler); }
   .map-rows { display: flex; flex-direction: column; }
-  .map-row { display: flex; flex-direction: column; gap: 3px; text-align: left; background: transparent; border: 0; border-bottom: 1px solid var(--border); padding: 9px 12px; cursor: pointer; }
+  .map-row { display: flex; flex-direction: column; gap: 3px; text-align: left; background: transparent; border: 0; border-bottom: 1px solid rgba(39, 80, 112, 0.65); padding: 9px 12px; cursor: pointer; }
   .map-row:last-child { border-bottom: 0; }
-  .map-row:hover { background: #eef4fb; }
-  .map-row.linked { background: var(--info-subtle); }
-  .map-row.linked .rk { color: var(--action-blue); }
-  .rk { font-size: 10.5px; color: var(--subtle); letter-spacing: .02em; }
-  .rv { font-size: 12.5px; color: var(--ink); overflow-wrap: anywhere; }
-  .rv.mono { font-family: var(--mono); font-size: 11.5px; line-height: 1.45; }
-  .mapping-explain { margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: var(--info-subtle); color: #123b63; font-size: 13px; min-height: 46px; line-height: 1.55; }
+  .map-row:hover { background: rgba(118, 221, 255, 0.08); }
+  .map-row.linked { background: rgba(118, 221, 255, 0.16); }
+  .map-row.linked .rk { color: var(--ice); }
+  .rk { font-size: 11.5px; color: var(--subtler); letter-spacing: .02em; }
+  .rv { font-size: 13px; color: var(--ink); overflow-wrap: anywhere; }
+  .rv.mono { font-family: var(--mono); font-size: 12px; line-height: 1.45; color: #d5ecff; }
+  .mapping-explain { margin-top: 14px; padding: 12px 14px; border-radius: var(--radius-md); background: rgba(118, 221, 255, 0.1); border: 1px solid var(--border-bold); color: var(--ink); font-size: 13.5px; min-height: 46px; line-height: 1.6; }
   .control-strip { margin-top: 18px; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
-  .control-strip h2 { margin: 0 0 2px; font-size: 15px; }
-  .control-strip p { margin: 0 0 11px; font-size: 12px; color: var(--subtle); }
-  .flow-strip { display: flex; align-items: stretch; flex-wrap: nowrap; gap: 4px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
-  .flow-node { flex: none; background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 7px 8px; min-width: 92px; box-shadow: 0 2px 6px rgba(15, 30, 45, .05); }
-  .flow-node.accent { border-color: #9cc2ea; background: #f4f9ff; }
-  .flow-node strong { display: block; font-size: 12px; line-height: 1.3; }
-  .flow-node small { display: block; font-size: 10.5px; color: var(--subtle); margin-top: 1px; }
-  .flow-arrow { display: flex; align-items: center; flex: none; color: #7e93a6; font-size: 13px; }
+  .control-strip h2 { margin: 0 0 4px; font: 400 18px/1.25 var(--serif); color: var(--ink); }
+  .control-strip p { margin: 0 0 12px; font-size: 13px; color: var(--subtle); }
+  .flow-strip { display: flex; align-items: stretch; flex-wrap: nowrap; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; scrollbar-color: var(--border-bold) transparent; }
+  .flow-node { flex: none; background: rgba(4, 22, 44, 0.9); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 8px 10px; min-width: 96px; }
+  .flow-node.accent { border-color: var(--ice); background: rgba(10, 48, 86, 0.72); }
+  .flow-node strong { display: block; font-size: 12.5px; line-height: 1.3; color: var(--ink); }
+  .flow-node small { display: block; font-size: 11.5px; color: var(--subtler); margin-top: 2px; }
+  .flow-arrow { display: flex; align-items: center; flex: none; color: var(--ice); font-size: 13px; }
 
-  .dep-lanes { display: flex; flex-direction: column; gap: 10px; }
-  .lane { background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 10px; padding: 13px 14px; }
-  .lane-head { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; }
-  .lane-tag { display: inline-block; border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 700; }
-  .lane-tag.data { background: var(--info-subtle); color: var(--action-blue); }
-  .lane-tag.config { background: var(--success-subtle); color: #00694c; }
-  .lane-head h2 { margin: 0; font-size: 14.5px; }
-  .lane-note { margin: 9px 0 0; font-size: 12px; color: var(--subtle); }
+  .dep-lanes { display: flex; flex-direction: column; gap: 12px; }
+  .lane { background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .lane-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .lane-tag { display: inline-block; border-radius: 999px; padding: 3px 10px; font-size: 11.5px; font-weight: 700; }
+  .lane-tag.data { background: var(--amber-soft); color: var(--amber); border: 1px solid rgba(255, 208, 138, 0.32); }
+  .lane-tag.config { background: var(--mint-soft); color: var(--mint); border: 1px solid rgba(112, 255, 230, 0.32); }
+  .lane-head h2 { margin: 0; font: 400 18px/1.25 var(--serif); color: var(--ink); }
+  .lane-note { margin: 10px 0 0; font-size: 12.5px; color: var(--subtle); }
   .dep-grid { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(260px, .75fr); gap: 16px; margin-top: 16px; align-items: start; }
-  .dep-card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
-  .dep-card h2 { margin: 0 0 10px; font-size: 15px; }
+  .dep-card { background: rgba(4, 22, 44, 0.85); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .dep-card h2 { margin: 0 0 12px; font: 400 18px/1.25 var(--serif); color: var(--ink); }
   .table-wrap { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  th { text-align: left; font-size: 11px; color: var(--subtle); font-weight: 600; padding: 7px 8px; border-bottom: 1px solid var(--border-bold); white-space: nowrap; }
-  td { padding: 8px 8px; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.5; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { text-align: left; font-size: 12px; color: var(--subtler); font-weight: 600; padding: 8px; border-bottom: 1px solid var(--border-bold); white-space: nowrap; }
+  td { padding: 9px 8px; border-bottom: 1px solid rgba(39, 80, 112, 0.65); vertical-align: top; line-height: 1.5; color: var(--subtle); }
+  td:first-child { color: var(--ink); font-weight: 500; }
   tr:last-child td { border-bottom: 0; }
-  .type-tag { display: inline-block; border-radius: 999px; padding: 2px 8px; font-size: 10.5px; font-weight: 700; white-space: nowrap; }
-  .type-tag.data { background: var(--info-subtle); color: var(--action-blue); }
-  .type-tag.config { background: var(--success-subtle); color: #00694c; }
+  .type-tag { display: inline-block; border-radius: 999px; padding: 3px 9px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+  .type-tag.data { background: var(--amber-soft); color: var(--amber); }
+  .type-tag.config { background: var(--mint-soft); color: var(--mint); }
   .notes { list-style: none; margin: 0; padding: 0; }
-  .notes li { padding: 9px 0; border-bottom: 1px solid var(--border); }
+  .notes li { padding: 10px 0; border-bottom: 1px solid rgba(39, 80, 112, 0.65); }
   .notes li:last-child { border-bottom: 0; }
-  .notes strong { display: block; font-size: 12.5px; margin-bottom: 2px; }
-  .notes span { display: block; font-size: 11.5px; color: var(--subtle); line-height: 1.5; }
-  .source-note { margin-top: 16px; font-size: 11.5px; color: var(--subtle); }
+  .notes strong { display: block; font-size: 13px; margin-bottom: 3px; color: var(--ink); }
+  .notes span { display: block; font-size: 12.5px; color: var(--subtle); line-height: 1.55; }
+  .source-note { margin-top: 16px; font-size: 12px; color: var(--subtler); }
   .source-note summary { cursor: pointer; font-weight: 600; color: var(--subtle); }
   .source-note ul { margin: 8px 0 0; padding-left: 18px; line-height: 1.65; }
-  .source-note code { font-family: var(--mono); font-size: 10.5px; }
+  .source-note code { font-family: var(--mono); font-size: 11.5px; }
 
   @media (max-width: 1180px) {
-    .inspector { width: 344px; }
-    .dock { right: 376px; }
+    .inspector { width: 336px; }
+    .dock { right: 368px; }
     .mapping-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .dep-grid { grid-template-columns: 1fr; }
   }
   @media (max-width: 920px) {
     body { overflow: auto; }
-    .topbar { height: auto; min-height: 58px; flex-wrap: wrap; gap: 6px 10px; padding: 8px 10px; }
-    .brand { min-width: 0; }
+    .topbar { height: auto; min-height: 58px; flex-wrap: wrap; gap: 6px 10px; padding: 8px 12px; }
+    .brand { gap: 10px; }
+    .brand-logo { font-size: 22px; }
     .brand strong { font-size: 14px; }
     .brand span { display: none; }
-    .topbar .btn { padding: 6px 10px; font-size: 11.5px; }
+    .topbar .btn { padding: 6px 10px; font-size: 12px; }
     .actions { gap: 6px; }
-    .tabrow { order: 3; width: 100%; height: 34px; gap: 6px; flex: none; }
-    .tabs { flex: 1; min-width: 0; height: 34px; }
-    .view-tab { flex: 1; padding: 0 6px; }
-    .lang-btn, #language { padding: 3px 9px; font-size: 11.5px; min-width: 0; }
-    .stage { height: calc(100vh - 100px); min-height: 620px; }
+    .tabrow { order: 3; width: 100%; height: 36px; gap: 6px; flex: none; }
+    .tabs { flex: 1; min-width: 0; height: 36px; }
+    .view-tab { flex: 1; padding: 0 6px; font-size: 12.5px; }
+    #language { padding: 4px 10px; font-size: 12px; min-width: 0; }
+    .stage { height: calc(100svh - 102px); min-height: 600px; }
     .hud { display: none; }
-    .inspector { left: 10px; right: 10px; top: auto; bottom: 10px; width: auto; max-height: 43vh; }
+    .inspector { left: 10px; right: 10px; top: auto; bottom: 10px; width: auto; max-height: 45svh; }
+    .stage.inspector-collapsed .inspector { transform: translateY(calc(100% + 20px)); }
+    .inspector-reopen { top: auto; bottom: 12px; right: 12px; }
+    .mobile-stepper { display: flex; }
     .dock { display: none; }
     .overlay { inset: 8px; padding: 16px; }
     .mapping-grid { grid-template-columns: 1fr; }
@@ -342,20 +468,16 @@
 
 <header class="topbar">
   <div class="brand">
-    <div class="mark" aria-hidden="true">
-      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M4 7h7v10H4zM15 4h5v7h-5zM15 14h5v6h-5z"/>
-        <path d="M11 12h4M11 17h4"/>
-      </svg>
-    </div>
-    <div>
+    <a class="brand-logo" href="/">Crixs.</a>
+    <span class="brand-sep" aria-hidden="true"></span>
+    <div class="brand-meta">
       <strong data-i18n="brandTitle">工业数据之旅</strong>
       <span data-i18n="brandSub">3D 数字孪生 · 从 PLC 点位到前端</span>
     </div>
   </div>
   <nav class="tabrow" aria-label="Primary">
     <div class="tabs" role="tablist" aria-label="视图" data-i18n-aria="views">
-      <button class="view-tab" role="tab" id="tab-flow" aria-controls="view-flow" aria-selected="true" data-view="flow" data-i18n="tabFlow">3D 数据流</button>
+      <button class="view-tab" role="tab" id="tab-flow" aria-controls="stage" aria-selected="true" data-view="flow" data-i18n="tabFlow">3D 数据流</button>
       <button class="view-tab" role="tab" id="tab-mapping" aria-controls="view-mapping" aria-selected="false" data-view="mapping" tabindex="-1" data-i18n="tabMapping">配置联动</button>
       <button class="view-tab" role="tab" id="tab-deps" aria-controls="view-deps" aria-selected="false" data-view="deps" tabindex="-1" data-i18n="tabDeps">架构依赖</button>
     </div>
@@ -370,29 +492,35 @@
 </header>
 
 <main class="stage" id="stage">
-  <canvas id="gl" aria-label="工业物联网数据流 3D 场景：PLC、网关、边缘、Azure 服务、数据库与前端" data-i18n-aria="canvasAria"></canvas>
+  <canvas id="gl" tabindex="0" aria-label="工业物联网数据流 3D 场景：PLC、网关、边缘、Azure 服务、数据库与前端" data-i18n-aria="canvasAria"></canvas>
   <div class="labels" id="labels"></div>
 
-  <section class="hud" aria-label="场景说明" data-i18n-aria="hudAria">
-    <h1 data-i18n="hudTitle">一包数据的 3D 旅程</h1>
-    <p data-i18n="hudLead">示例信号“合格件数 68”：从 PLC 的 4 个字节，到操作员屏幕上的一个数字。</p>
-    <div class="hints">
-      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="7"/></svg><span data-i18n="hintDrag">拖拽旋转</span></span>
-      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 8v8M8 12h8"/></svg><span data-i18n="hintZoom">滚轮缩放</span></span>
-      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 4l7 7-7 7M13 4l7 7-7 7"/></svg><span data-i18n="hintClick">点击设备查看配置</span></span>
+  <section class="hud" id="hud" aria-label="场景说明" data-i18n-aria="hudAria">
+    <div class="hud-top">
+      <h1 data-i18n="hudTitle">一包数据的 3D 旅程</h1>
+      <button class="hud-toggle" type="button" id="hudToggle" aria-expanded="true" data-i18n="hudHide">收起</button>
     </div>
-    <div class="legend">
-      <span><i class="dot"></i><span data-i18n="legendCurrent">当前模块</span></span>
-      <span><i class="dot signal"></i><span data-i18n="legendPacket">示例数据包 68</span></span>
+    <div class="hud-body">
+      <p data-i18n="hudLead">示例信号“合格件数 68”：从 PLC 的 4 个字节，到操作员屏幕上的一个数字。</p>
+      <div class="hints">
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="7"/></svg><span data-i18n="hintDrag">拖拽旋转</span></span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 8v8M8 12h8"/></svg><span data-i18n="hintZoom">滚轮缩放</span></span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 4l7 7-7 7M13 4l7 7-7 7"/></svg><span data-i18n="hintClick">点击设备查看配置</span></span>
+      </div>
+      <div class="legend">
+        <span><i class="dot"></i><span data-i18n="legendRaw">原始信号（PLC → 云入口）</span></span>
+        <span><i class="dot enriched"></i><span data-i18n="legendEnriched">富化信号（流分析 → 前端）</span></span>
+      </div>
     </div>
   </section>
 
+  <button class="inspector-reopen" type="button" id="inspectorReopen" data-i18n="showInspector">查看模块详情</button>
   <aside class="inspector" id="inspector" aria-live="polite"></aside>
 
-  <section class="dock" aria-label="数据旅程控制" data-i18n-aria="dockAria">
+  <section class="dock" id="dock" aria-label="数据旅程控制" data-i18n-aria="dockAria">
     <div class="dock-row">
       <button class="dock-btn" type="button" id="prevStage" data-i18n="prevStep">上一步</button>
-      <div class="stage-track" id="stageTrack" role="list" aria-label="数据旅程阶段" data-i18n-aria="stagesAria"></div>
+      <div class="stage-track" id="stageTrack" role="group" aria-label="数据旅程阶段" data-i18n-aria="stagesAria"></div>
       <button class="dock-btn" type="button" id="nextStage" data-i18n="nextStep">下一步</button>
     </div>
     <div class="dock-note"><strong id="dockStage"></strong><span id="dockNote"></span></div>
@@ -401,7 +529,7 @@
   <section class="overlay" id="view-mapping" role="tabpanel" aria-labelledby="tab-mapping">
     <div class="overlay-head">
       <div>
-        <h1 data-i18n="mapTitle">同一条信号的五层身份</h1>
+        <h2 class="overlay-title" data-i18n="mapTitle">同一条信号的五层身份</h2>
         <p class="lead" data-i18n="mapLead">同一条“合格件数”信号，在 PLC、网关、平台配置、云端和前端里叫不同的名字。点击任意字段或上方标签，查看它在上下游如何被引用。</p>
       </div>
       <button class="btn small" type="button" data-back-flow data-i18n="backToFlow">返回 3D 数据流</button>
@@ -425,7 +553,7 @@
   <section class="overlay" id="view-deps" role="tabpanel" aria-labelledby="tab-deps">
     <div class="overlay-head">
       <div>
-        <h1 data-i18n="depTitle">两条链路：数据上行，配置下发</h1>
+        <h2 class="overlay-title" data-i18n="depTitle">两条链路：数据上行，配置下发</h2>
         <p class="lead" data-i18n="depLead">看架构时，先分清“数据怎么走”和“配置怎么走”。它们在同一条链路上相遇，但方向相反、故障表现也不同。</p>
       </div>
       <button class="btn small" type="button" data-back-flow data-i18n="backToFlow">返回 3D 数据流</button>
@@ -500,10 +628,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     backSite: "← Experience",
     views: "Views", tabFlow: "3D data flow", tabMapping: "Config linkage", tabDeps: "Architecture", resetView: "Reset view",
     canvasAria: "Industrial IoT data flow 3D scene: PLC, gateway, edge, Azure services, databases and frontend",
-    hudAria: "Scene overview", hudTitle: "A 3D journey of one packet",
+    hudAria: "Scene overview", hudTitle: "A 3D journey of one packet", hudHide: "Hide", hudShow: "Info",
     hudLead: "Sample signal “Good parts 68”: from 4 bytes in the PLC to one number on the operator's screen.",
     hintDrag: "Drag to orbit", hintZoom: "Scroll to zoom", hintClick: "Click a device to inspect",
-    legendCurrent: "Current module", legendPacket: "Sample packet 68",
+    legendRaw: "Raw signal (PLC → ingress)", legendEnriched: "Enriched signal (ASA → frontend)",
+    showInspector: "Inspect module",
     dockAria: "Data journey controls", prevStep: "Previous", nextStep: "Next", stagesAria: "Data journey stages",
     mapTitle: "One signal, five identities",
     mapLead: "The same “Good parts” signal has a different name in the PLC, the gateway, Platform configuration, the cloud and the frontend. Click any field or chip above to see how it is referenced upstream and downstream.",
@@ -744,8 +873,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     outputs: [13, 0, 2.6], app: [7.8, 0, 2.6], db: [2.6, 0, 2.6],
     frontend: [-2.6, 0, 2.6], user: [-8.2, 0, 2.6]
   };
-  const PATH_Y = { plc: 3.6, gateway: 3.35, edge: 3.0, iothub: 4.35, eventhub: 3.25, asa: 3.55, outputs: 3.1, app: 3.45, db: 2.85, frontend: 3.75, user: 3.4 };
-  const LABEL_Y = { plc: 3.95, gateway: 3.35, edge: 3.35, iothub: 4.35, eventhub: 2.55, asa: 2.65, outputs: 2.15, app: 3.2, db: 1.95, frontend: 3.45, user: 2.7 };
+  const PATH_Y = { plc: 2.95, gateway: 2.8, edge: 2.6, iothub: 3.35, eventhub: 2.75, asa: 2.95, outputs: 2.55, app: 2.85, db: 2.45, frontend: 3.1, user: 2.65 };
+  const LABEL_Y = { plc: 3.3, gateway: 3.1, edge: 2.95, iothub: 3.7, eventhub: 2.5, asa: 2.9, outputs: 2.25, app: 2.95, db: 2.1, frontend: 3.35, user: 2.55 };
 
   const MAPPING = [
     {
@@ -891,24 +1020,37 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   // ---------- Three.js setup ----------
-  if (!window.THREE) {
-    document.getElementById("stage").innerHTML = '<div style="padding:40px;font:16px Segoe UI">3D 渲染库未能加载，请刷新页面。</div>';
-    return;
-  }
+  const showWebGLFallback = () => {
+    const msg = lang === "en"
+      ? "WebGL 3D view is unavailable in this browser. You can still explore Config linkage and Architecture above."
+      : "当前浏览器无法初始化 3D WebGL 视图，您仍可切换上方“配置联动”与“架构依赖”标签浏览。";
+    $("gl").style.display = "none";
+    const box = document.createElement("div");
+    box.style.cssText = "position:absolute;inset:0;display:grid;place-items:center;padding:32px;text-align:center;color:#bad5eb;font:15px/1.6 'Segoe UI',sans-serif";
+    box.textContent = msg;
+    $("stage").prepend(box);
+  };
+  if (!window.THREE) { showWebGLFallback(); return; }
   const T = window.THREE;
   const stage = $("stage");
   const canvas = $("gl");
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  let renderer;
+  try {
+    renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  } catch (e) {
+    showWebGLFallback();
+    return;
+  }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.02;
+  renderer.toneMappingExposure = 1.18;
 
   const scene = new T.Scene();
-  scene.background = new T.Color(0xe9eef3);
-  scene.fog = new T.Fog(0xe9eef3, 32, 68);
+  scene.background = new T.Color(0x020f20);
+  scene.fog = new T.Fog(0x020f20, 32, 74);
 
   const camera = new T.PerspectiveCamera(42, 1, 0.1, 160);
   const raycaster = new T.Raycaster();
@@ -918,9 +1060,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const pickables = [];
   const nodeGroups = {};
 
-  // Lights
-  scene.add(new T.HemisphereLight(0xffffff, 0x98a6b3, 1.55));
-  const sun = new T.DirectionalLight(0xffffff, 2.5);
+  // Dark blueprint studio lights
+  scene.add(new T.HemisphereLight(0x52b6ec, 0x020f20, 1.0));
+  const sun = new T.DirectionalLight(0xdaf2ff, 1.65);
   sun.position.set(-9, 19, 13);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -929,41 +1071,57 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   sun.shadow.camera.near = 1; sun.shadow.camera.far = 60;
   sun.shadow.bias = -0.0005;
   scene.add(sun);
-  const fill = new T.DirectionalLight(0xbfd7ff, 1.0);
-  fill.position.set(15, 10, -12);
-  scene.add(fill);
+  const rim = new T.DirectionalLight(0x5ccfff, 1.45);
+  rim.position.set(16, 11, -14);
+  scene.add(rim);
+  const warmFill = new T.PointLight(0xffd08a, 0.7, 24);
+  warmFill.position.set(-12, 6, -1);
+  scene.add(warmFill);
 
-  // Materials
-  const std = (color, opts = {}) => new T.MeshStandardMaterial(Object.assign({ color, roughness: .58, metalness: .12 }, opts));
+  // Blueprint materials
+  const std = (color, opts = {}) => new T.MeshStandardMaterial(Object.assign({ color, roughness: .42, metalness: .45 }, opts));
   const M = {
-    body: std(0xd9dfe5),
-    light: std(0xf2f5f8),
-    mid: std(0x8b99a7, { metalness: .35 }),
-    dark: std(0x28323b, { roughness: .5, metalness: .35 }),
-    cpu: std(0x3a4651, { roughness: .48, metalness: .35 }),
-    metal: std(0xb8c3cd, { metalness: .62, roughness: .35 }),
-    blue: std(0x0057b7, { roughness: .42, metalness: .25 }),
-    cloud: std(0xf8fbff, { roughness: .75, metalness: 0, emissive: 0xdbebfc, emissiveIntensity: .28 }),
-    screen: std(0x101820, { roughness: .3, metalness: .1 }),
-    glassBlue: new T.MeshStandardMaterial({ color: 0x9cc9f5, roughness: .2, metalness: .1, transparent: true, opacity: .75 }),
-    teal: std(0x007a59, { roughness: .4, metalness: .25 }),
-    amber: std(0xc79a12, { roughness: .45, metalness: .25 })
+    body: std(0x0c2846, { roughness: .4, metalness: .48 }),
+    light: std(0x163d63, { roughness: .35, metalness: .56 }),
+    mid: std(0x0a223b, { roughness: .38, metalness: .54 }),
+    dark: std(0x051526, { roughness: .45, metalness: .48 }),
+    cpu: std(0x0f3257, { roughness: .34, metalness: .52 }),
+    metal: std(0x4b7ea8, { metalness: .74, roughness: .28 }),
+    blue: std(0x0d5d9c, { roughness: .32, metalness: .4, emissive: 0x0a3d6b, emissiveIntensity: .45 }),
+    cloud: new T.MeshStandardMaterial({ color: 0x103b66, emissive: 0x1a78b5, emissiveIntensity: .5, roughness: .22, metalness: .25, transparent: true, opacity: .34 }),
+    screen: std(0x031120, { roughness: .2, metalness: .2 }),
+    glassBlue: new T.MeshStandardMaterial({ color: 0x5ccfff, emissive: 0x1a6e9e, emissiveIntensity: .45, roughness: .18, metalness: .2, transparent: true, opacity: .24 }),
+    teal: std(0x0d5c5a, { roughness: .35, metalness: .4, emissive: 0x127870, emissiveIntensity: .45 }),
+    amber: std(0x7a561e, { roughness: .38, metalness: .42, emissive: 0x593a0b, emissiveIntensity: .45 })
   };
-  const glowMat = (color, intensity = 1.5) => new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: intensity, roughness: .35 });
+  const glowMat = (color, intensity = 1.6) => new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: intensity, roughness: .25 });
 
   // ---------- Helpers ----------
-  function addBox(parent, w, h, d, mat, x, y, z, cast = true) {
+  function addWire(parent, mesh, color = 0x56c6f5, opacity = 0.42) {
+    const edges = new T.LineSegments(
+      new T.EdgesGeometry(mesh.geometry, 24),
+      new T.LineBasicMaterial({ color, transparent: true, opacity })
+    );
+    edges.position.copy(mesh.position);
+    edges.rotation.copy(mesh.rotation);
+    edges.scale.copy(mesh.scale);
+    parent.add(edges);
+    return edges;
+  }
+  function addBox(parent, w, h, d, mat, x, y, z, cast = true, wire = false) {
     const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat);
     m.position.set(x, y, z);
     m.castShadow = cast; m.receiveShadow = true;
     parent.add(m);
+    if (wire) addWire(parent, m, typeof wire === "number" ? wire : 0x56c6f5, 0.42);
     return m;
   }
-  function addCyl(parent, rt, rb, h, seg, mat, x, y, z, cast = true) {
+  function addCyl(parent, rt, rb, h, seg, mat, x, y, z, cast = true, wire = false) {
     const m = new T.Mesh(new T.CylinderGeometry(rt, rb, h, seg), mat);
     m.position.set(x, y, z);
     m.castShadow = cast; m.receiveShadow = true;
     parent.add(m);
+    if (wire) addWire(parent, m, typeof wire === "number" ? wire : 0x56c6f5, 0.35);
     return m;
   }
   function addSphere(parent, r, mat, x, y, z, seg = 20) {
@@ -981,16 +1139,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     return m;
   }
   function led(parent, x, y, z, color, size = 0.04, phase = 0) {
-    const mat = new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.7, roughness: .3 });
+    const mat = new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.9, roughness: .25 });
     const m = new T.Mesh(new T.SphereGeometry(size, 10, 10), mat);
     m.position.set(x, y, z);
     parent.add(m);
-    if (!reduceMotion) animators.push(t => { mat.emissiveIntensity = 1.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * 2.4 + phase)); });
+    if (!reduceMotion) animators.push(t => { mat.emissiveIntensity = 1.3 + 0.85 * (0.5 + 0.5 * Math.sin(t * 2.4 + phase)); });
     return m;
   }
   const liveTextures = [];
   function paintLabel(c, text, opts = {}) {
-    const { bg = null, fg = "#1f272e", font = "600 52px 'Segoe UI', 'Microsoft YaHei', sans-serif", radius = 18 } = opts;
+    const { bg = null, fg = "#eff8ff", font = "600 52px 'Segoe UI', 'Microsoft YaHei', sans-serif", radius = 18 } = opts;
     const g = c.getContext("2d");
     g.clearRect(0, 0, c.width, c.height);
     if (bg) {
@@ -1029,12 +1187,21 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     parent.add(m);
     return m;
   }
+  const CLOUD_IDS = new Set(["iothub", "eventhub", "asa", "outputs"]);
   function makeNodeBase(id, radius) {
     const g = new T.Group();
     g.position.set(POS[id][0], POS[id][1], POS[id][2]);
     g.userData.nodeId = id;
-    addCyl(g, radius, radius, 0.1, 48, M.light, 0, 0.05, 0, false);
-    const halo = addTorus(g, radius + 0.06, 0.045, new T.MeshBasicMaterial({ color: 0xc2ced9 }), 0, 0.12, 0);
+    if (CLOUD_IDS.has(id)) {
+      // Floating translucent blueprint plinth for virtual cloud services
+      addCyl(g, radius * 0.94, radius * 0.94, 0.05, 48, M.glassBlue, 0, 0.09, 0, false);
+      addTorus(g, radius * 0.72, 0.014, new T.MeshBasicMaterial({ color: 0x3b8ec4, transparent: true, opacity: .45 }), 0, 0.12, 0);
+    } else {
+      // Grounded dark steel chassis pad for physical shop-floor & application nodes
+      const pad = addCyl(g, radius, radius * 1.03, 0.11, 48, M.dark, 0, 0.055, 0, false);
+      addWire(g, pad, 0x2b628c, 0.45);
+    }
+    const halo = addTorus(g, radius + 0.07, 0.04, new T.MeshBasicMaterial({ color: 0x2b628c, transparent: true, opacity: .6 }), 0, 0.125, 0);
     g.userData.halo = halo;
     scene.add(g);
     nodeGroups[id] = g;
@@ -1043,136 +1210,130 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   }
 
   // ---------- Ground & zones ----------
-  const ground = new T.Mesh(new T.PlaneGeometry(80, 60), std(0xe1e7ed, { roughness: .96, metalness: 0 }));
+  const ground = new T.Mesh(new T.PlaneGeometry(90, 68), std(0x031326, { roughness: .92, metalness: .08 }));
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.02;
   ground.receiveShadow = true;
   scene.add(ground);
 
-  const grid = new T.GridHelper(60, 60, 0xbcc8d4, 0xd5dde5);
+  const grid = new T.GridHelper(64, 64, 0x1e517d, 0x0b2542);
   grid.position.y = 0.002;
-  grid.material.transparent = true; grid.material.opacity = .5;
+  grid.material.transparent = true; grid.material.opacity = .58;
   scene.add(grid);
 
-  function addZone(cx, cz, w, d, color) {
-    const m = addBox(scene, w, 0.05, d, std(color, { roughness: .9, metalness: 0 }), cx, 0.025, cz, false);
+  function addZone(cx, cz, w, d, color, edgeColor) {
+    const m = addBox(scene, w, 0.04, d, std(color, { roughness: .85, metalness: .15 }), cx, 0.02, cz, false);
     m.receiveShadow = true;
-    const edges = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(w, 0.05, d)), new T.LineBasicMaterial({ color: 0x9db1c2, transparent: true, opacity: .65 }));
+    const edges = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(w, 0.04, d)), new T.LineBasicMaterial({ color: edgeColor, transparent: true, opacity: .62 }));
     edges.position.copy(m.position);
     scene.add(edges);
     return m;
   }
-  addZone(-8.0, -4.2, 12.6, 6.0, 0xd8dee4);
-  addZone(6.2, -4.2, 16.8, 6.0, 0xd9e7f5);
-  addZone(2.4, 2.6, 25.2, 5.6, 0xdfeaf5);
+  addZone(-8.0, -4.2, 12.6, 6.0, 0x051b33, 0x458fc4);
+  addZone(6.2, -4.2, 16.8, 6.0, 0x06213e, 0x5cc8f5);
+  addZone(2.4, 2.6, 25.2, 5.6, 0x051e38, 0x4da8d9);
 
   function floorText(pair, x, z, w) {
-    const mat = new T.MeshBasicMaterial({ map: langLabelTexture(pair, { fg: "#7b8fa1", font: "700 46px 'Segoe UI', 'Microsoft YaHei', sans-serif" }), transparent: true, opacity: .72, depthWrite: false });
+    const mat = new T.MeshBasicMaterial({ map: langLabelTexture(pair, { fg: "#76ddff", font: "600 44px 'Segoe UI', 'Microsoft YaHei', sans-serif" }), transparent: true, opacity: .78, depthWrite: false });
     const m = new T.Mesh(new T.PlaneGeometry(w, w / 4), mat);
     m.rotation.x = -Math.PI / 2;
-    m.position.set(x, 0.06, z);
+    m.position.set(x, 0.055, z);
     scene.add(m);
   }
-  floorText(["车间现场 / 工厂边缘", "Shop floor / Plant edge"], -8.0, -7.55, 6.0);
-  floorText(["Azure 云端 · 接入与流处理", "Azure cloud · ingress & stream processing"], 6.2, -7.55, 6.8);
-  floorText(["IIoT 应用与展示层", "IIoT application & presentation"], 2.4, 5.78, 5.6);
+  floorText(["车间现场 / 工厂边缘", "Shop floor / Plant edge"], -8.0, -7.55, 6.2);
+  floorText(["Azure 云端 · 接入与流处理", "Azure cloud · ingress & stream processing"], 6.2, -7.55, 7.0);
+  floorText(["IIoT 应用与展示层", "IIoT application & presentation"], 2.4, 5.78, 5.8);
 
   // ---------- Models ----------
   function buildPLC() {
     const g = makeNodeBase("plc", 2.35);
-    addBox(g, 4.2, 0.22, 1.85, M.dark, 0, 0.25, 0);
-    addBox(g, 3.95, 0.16, 1.55, M.metal, 0, 0.44, -0.05);
+    addBox(g, 4.2, 0.22, 1.85, M.dark, 0, 0.25, 0, true, 0x3b8ec4);
+    addBox(g, 3.95, 0.14, 1.55, M.metal, 0, 0.43, -0.05);
     const mods = [
-      { w: 0.55, label: "PS 24V", mat: M.mid, leds: 1, accent: true },
-      { w: 1.05, label: "CPU", mat: M.cpu, leds: 4, cpu: true },
-      { w: 0.48, label: "DI", mat: M.body, leds: 4 },
-      { w: 0.48, label: "DQ", mat: M.body, leds: 4 },
-      { w: 0.52, label: "AI", mat: M.body, leds: 2 },
-      { w: 0.42, label: "AO", mat: M.body, leds: 2 },
-      { w: 0.38, label: "", mat: M.body, leds: 0 }
+      { w: 0.55, mat: M.mid, leds: 1, accent: true },
+      { w: 1.05, mat: M.cpu, leds: 4, cpu: true },
+      { w: 0.48, mat: M.body, leds: 4 },
+      { w: 0.48, mat: M.body, leds: 4 },
+      { w: 0.52, mat: M.body, leds: 2 },
+      { w: 0.42, mat: M.body, leds: 2 },
+      { w: 0.38, mat: M.body, leds: 0 }
     ];
     let cursor = -1.82;
     mods.forEach((m, i) => {
       const x = cursor + m.w / 2; cursor += m.w;
       const h = m.cpu ? 1.62 : 1.5, y = 0.5 + h / 2;
-      addBox(g, m.w - 0.035, h, 1.25, m.mat, x, y, 0.05);
-      if (m.accent) addBox(g, m.w - 0.12, 0.07, 0.05, M.blue, x, y + 0.62, 0.69, false);
+      addBox(g, m.w - 0.035, h, 1.25, m.mat, x, y, 0.05, true, m.cpu ? 0x76ddff : 0x3a82b8);
+      if (m.accent) addBox(g, m.w - 0.12, 0.07, 0.05, glowMat(0x76ddff, 1.2), x, y + 0.62, 0.69, false);
       if (m.cpu) {
         addBox(g, m.w - 0.12, h - 0.12, 0.06, M.dark, x, y, 0.69);
-        addLabel(g, "RUN  68", 0.7, 0.24, x, y + 0.42, 0.73, { bg: "#0b2b33", fg: "#6df2d2", font: "700 50px monospace", radius: 8 });
-        ["#39d98a", "#39d98a", "#e5bc29", "#d60c28"].forEach((c, k) => led(g, x - 0.24 + k * 0.16, y + 0.15, 0.73, new T.Color(c), 0.036, k * 0.7));
-        addBox(g, 0.28, 0.2, 0.08, M.dark, x - 0.15, y - 0.25, 0.72, false);
-        led(g, x - 0.23, y - 0.32, 0.77, new T.Color("#39d98a"), 0.024, 0.4);
-        led(g, x - 0.07, y - 0.32, 0.77, new T.Color("#e5bc29"), 0.024, 1.1);
+        addLabel(g, "RUN  68", 0.74, 0.25, x, y + 0.42, 0.73, { bg: "#021626", fg: "#70ffe6", font: "700 50px monospace", radius: 8 });
+        ["#70ffe6", "#70ffe6", "#ffd08a", "#76ddff"].forEach((c, k) => led(g, x - 0.24 + k * 0.16, y + 0.14, 0.73, new T.Color(c), 0.036, k * 0.7));
+        addBox(g, 0.28, 0.2, 0.08, M.screen, x - 0.15, y - 0.25, 0.72, false);
+        led(g, x - 0.23, y - 0.32, 0.77, new T.Color("#70ffe6"), 0.024, 0.4);
+        led(g, x - 0.07, y - 0.32, 0.77, new T.Color("#ffd08a"), 0.024, 1.1);
         const sw = addCyl(g, 0.06, 0.06, 0.08, 16, M.metal, x + 0.3, y - 0.12, 0.72, false);
         sw.rotation.x = Math.PI / 2;
-        addLabel(g, ["SIMATIC S7 · 示意", "SIMATIC S7 · illustrative"], 0.92, 0.16, x, y + 0.66, 0.73, { bg: "#1f272e", fg: "#ffffff", font: "600 38px 'Segoe UI', 'Microsoft YaHei', sans-serif", radius: 10 }, true);
       } else {
-        if (m.label) addLabel(g, m.label, Math.min(m.w - 0.08, 0.44), 0.14, x, y + 0.55, 0.7, { bg: "#f4f6f8", fg: "#1f272e", font: "700 40px 'Segoe UI', sans-serif", radius: 6 });
-        for (let k = 0; k < m.leds; k++) led(g, x - (m.leds - 1) * 0.06 / 2 + k * 0.06, y + 0.35, 0.71, new T.Color(k === 0 ? "#39d98a" : "#8fb7e8"), 0.027, k * 0.6 + i);
+        for (let k = 0; k < m.leds; k++) led(g, x - (m.leds - 1) * 0.06 / 2 + k * 0.06, y + 0.42, 0.71, new T.Color(k === 0 ? "#ffd08a" : "#76ddff"), 0.026, k * 0.6 + i);
       }
       for (let k = 0; k < 3; k++) addBox(g, m.w - 0.12, 0.025, 0.04, M.dark, x, 0.5 + h + 0.014, -0.25 + k * 0.18, false);
       const n = Math.max(3, Math.floor(m.w / 0.1));
       for (let k = 0; k < n; k++) {
-        addBox(g, 0.055, 0.12, 0.1, k % 2 ? M.metal : M.body, x - m.w / 2 + 0.08 + k * ((m.w - 0.14) / (n - 1)), 0.58, 0.705, false);
+        addBox(g, 0.055, 0.12, 0.1, k % 2 ? M.metal : M.light, x - m.w / 2 + 0.08 + k * ((m.w - 0.14) / (n - 1)), 0.58, 0.705, false);
       }
     });
     addBox(g, 3.95, 0.12, 0.18, M.dark, 0, 0.38, 0.72, false);
     addBox(g, 0.12, 0.5, 0.1, M.metal, -2.03, 1.0, -0.55, false);
     addBox(g, 0.12, 0.5, 0.1, M.metal, 2.03, 1.0, -0.55, false);
-    addBox(g, 3.5, 0.08, 0.08, new T.MeshBasicMaterial({ color: 0x0057b7 }), 0, 1.96, -0.35, false);
-    // Floating DB data block, shown when PLC is selected
+    addBox(g, 3.5, 0.06, 0.06, glowMat(0x76ddff, 1.4), 0, 1.96, -0.35, false);
+    // Floating DB data block hologram, shown when PLC is selected
     const holo = new T.Group();
-    addLabel(holo, "DB23.DBD120 · DINT", 2.5, 0.56, 0, 0, 0, { bg: "rgba(5,28,48,0.94)", fg: "#7fe3ff", font: "700 46px monospace", radius: 14 });
-    addLabel(holo, "00 00 00 44  →  68", 2.5, 0.5, 0, -0.52, 0, { bg: "rgba(5,28,48,0.94)", fg: "#ffffff", font: "700 48px monospace", radius: 14 });
-    holo.position.set(0, 3.08, 0.1);
+    addLabel(holo, "DB23.DBD120 · DINT", 2.5, 0.54, 0, 0, 0, { bg: "rgba(4,22,44,0.94)", fg: "#76ddff", font: "700 44px monospace", radius: 14 });
+    addLabel(holo, "00 00 00 44  →  68", 2.5, 0.48, 0, -0.5, 0, { bg: "rgba(4,22,44,0.94)", fg: "#ffd08a", font: "700 46px monospace", radius: 14 });
+    holo.position.set(0, 2.9, 0.1);
     holo.visible = false;
     g.add(holo);
     g.userData.holo = holo;
-    const beam = new T.Mesh(new T.CylinderGeometry(0.015, 0.015, 0.82, 8), new T.MeshBasicMaterial({ color: 0x3ea0ff, transparent: true, opacity: .38 }));
-    beam.position.set(0, 2.34, 0.1); beam.visible = false; g.add(beam);
+    const beam = new T.Mesh(new T.CylinderGeometry(0.014, 0.014, 0.68, 8), new T.MeshBasicMaterial({ color: 0x76ddff, transparent: true, opacity: .45 }));
+    beam.position.set(0, 2.26, 0.1); beam.visible = false; g.add(beam);
     g.userData.beam = beam;
   }
 
   function buildGateway() {
     const g = makeNodeBase("gateway", 1.95);
-    addBox(g, 3.0, 0.2, 1.7, M.dark, 0, 0.25, 0);
-    addBox(g, 2.8, 1.25, 1.45, M.mid, 0, 1.05, 0);
+    addBox(g, 3.0, 0.2, 1.7, M.dark, 0, 0.25, 0, true, 0x3b8ec4);
+    addBox(g, 2.8, 1.25, 1.45, M.mid, 0, 1.05, 0, true, 0x56c6f5);
     addBox(g, 2.55, 1.0, 0.08, M.dark, 0, 1.08, 0.75, false);
-    addLabel(g, "KEPWARE", 1.85, 0.34, 0, 1.48, 0.8, { bg: "#1f272e", fg: "#ffffff", font: "700 62px 'Segoe UI', sans-serif", radius: 10 });
     for (let k = 0; k < 4; k++) {
-      addBox(g, 0.22, 0.18, 0.06, M.screen, -0.72 + k * 0.36, 0.78, 0.81, false);
-      led(g, -0.78 + k * 0.36, 0.73, 0.85, new T.Color(k % 2 ? "#e5bc29" : "#39d98a"), 0.024, k * 0.5);
+      addBox(g, 0.22, 0.18, 0.06, M.screen, -0.72 + k * 0.36, 0.85, 0.81, false);
+      led(g, -0.78 + k * 0.36, 0.8, 0.85, new T.Color(k % 2 ? "#ffd08a" : "#76ddff"), 0.026, k * 0.5);
     }
-    for (let k = 0; k < 5; k++) addBox(g, 0.55, 0.035, 0.05, M.dark, 0.92, 0.7 + k * 0.12, 0.8, false);
+    for (let k = 0; k < 5; k++) addBox(g, 0.58, 0.035, 0.05, M.metal, 0.88, 0.74 + k * 0.13, 0.8, false);
     [[-1.05, -0.45], [1.05, -0.45]].forEach(([x, z], i) => {
-      addCyl(g, 0.045, 0.045, 1.5, 12, M.dark, x, 2.15, z);
-      addCyl(g, 0.075, 0.075, 0.14, 12, M.metal, x, 2.95, z);
-      led(g, x, 3.03, z, new T.Color(i ? "#39d98a" : "#3ea0ff"), 0.05, i * 0.8);
+      addCyl(g, 0.04, 0.04, 1.35, 12, M.metal, x, 2.08, z);
+      led(g, x, 2.8, z, new T.Color(i ? "#ffd08a" : "#76ddff"), 0.052, i * 0.8);
     });
-    const ring = addTorus(g, 1.15, 0.045, glowMat(0x3ea0ff, 1.6), 0, 2.06, 0.1);
-    const ring2 = addTorus(g, 0.82, 0.025, new T.MeshBasicMaterial({ color: 0x0057b7, transparent: true, opacity: .55 }), 0, 2.06, 0.1);
-    addLabel(g, "OPC UA", 1.1, 0.26, 0, 2.42, 0.1, { bg: "#dbebfc", fg: "#0057b7", font: "700 54px 'Segoe UI', sans-serif", radius: 10 });
+    const ring = addTorus(g, 1.12, 0.036, glowMat(0x76ddff, 1.5), 0, 1.98, 0.05);
+    const ring2 = addTorus(g, 0.78, 0.022, new T.MeshBasicMaterial({ color: 0xffd08a, transparent: true, opacity: .65 }), 0, 1.98, 0.05);
     if (!reduceMotion) animators.push(t => { ring.rotation.z = t * 0.8; ring2.rotation.z = -t * 0.6; });
   }
 
   function buildEdge() {
     const g = makeNodeBase("edge", 1.85);
-    addBox(g, 2.4, 0.2, 1.65, M.dark, 0, 0.25, 0);
+    addBox(g, 2.4, 0.2, 1.65, M.dark, 0, 0.25, 0, true, 0x3b8ec4);
     for (let k = 0; k < 3; k++) {
       const y = 0.62 + k * 0.52;
-      addBox(g, 2.2, 0.4, 1.45, k === 1 ? M.cpu : M.dark, 0, y, 0);
-      addBox(g, 0.06, 0.34, 0.08, M.blue, -1.06, y, 0.73, false);
-      for (let j = 0; j < 4; j++) addBox(g, 0.5, 0.035, 0.05, M.dark, 0.45, y - 0.12 + j * 0.08, 0.74, false);
-      led(g, -0.78, y + 0.08, 0.76, new T.Color("#39d98a"), 0.026, k * 0.7);
-      led(g, -0.64, y + 0.08, 0.76, new T.Color("#3ea0ff"), 0.026, k * 0.7 + 0.5);
+      addBox(g, 2.2, 0.4, 1.45, k === 1 ? M.cpu : M.mid, 0, y, 0, true, k === 1 ? 0x76ddff : 0x3b8ec4);
+      addBox(g, 0.06, 0.34, 0.08, glowMat(0x76ddff, 1.2), -1.06, y, 0.73, false);
+      for (let j = 0; j < 4; j++) addBox(g, 0.52, 0.03, 0.05, M.metal, 0.45, y - 0.11 + j * 0.08, 0.74, false);
+      led(g, -0.78, y + 0.06, 0.76, new T.Color("#ffd08a"), 0.028, k * 0.7);
+      led(g, -0.62, y + 0.06, 0.76, new T.Color("#76ddff"), 0.028, k * 0.7 + 0.5);
     }
-    addLabel(g, "Edge Publisher", 1.8, 0.3, 0, 2.18, 0.72, { bg: "#0057b7", fg: "#ffffff", font: "700 50px 'Segoe UI', sans-serif", radius: 10 });
-    const ring = addTorus(g, 1.3, 0.03, new T.MeshBasicMaterial({ color: 0x3ea0ff, transparent: true, opacity: .55 }), 0, 1.1, 0);
+    const ring = addTorus(g, 1.32, 0.026, new T.MeshBasicMaterial({ color: 0x76ddff, transparent: true, opacity: .55 }), 0, 1.14, 0);
     if (!reduceMotion) animators.push(t => { ring.rotation.z = -t * 0.5; });
     const cubes = [];
-    [[-0.8, 2.65, 0.1, 0x0057b7], [0.05, 2.85, -0.15, 0x3ea0ff], [0.85, 2.6, 0.1, 0x007a59]].forEach(([x, y, z, c], i) => {
-      const m = addBox(g, 0.22, 0.22, 0.22, glowMat(c, .8), x, y, z);
+    [[-0.75, 2.38, 0.1, 0xffd08a], [0.04, 2.58, -0.12, 0x76ddff], [0.78, 2.34, 0.1, 0x70ffe6]].forEach(([x, y, z, c], i) => {
+      const m = addBox(g, 0.2, 0.2, 0.2, glowMat(c, 1.2), x, y, z);
       cubes.push({ m, i, x, y, z });
     });
     if (!reduceMotion) animators.push(t => {
@@ -1181,118 +1342,137 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   }
 
   function buildIoTHub() {
+    // Architectural holographic ingress core (replaces cotton-ball cloud)
     const g = makeNodeBase("iothub", 2.05);
-    addCyl(g, 1.35, 1.5, 0.2, 40, M.dark, 0, 0.26, 0);
-    addCyl(g, 0.32, 0.42, 0.55, 24, M.mid, 0, 0.6, 0);
-    addCyl(g, 0.1, 0.14, 2.1, 16, M.metal, 0, 1.9, 0);
-    addTorus(g, 0.85, 0.035, glowMat(0x3ea0ff, 1.3), 0, 1.35, 0);
-    addTorus(g, 1.15, 0.025, new T.MeshBasicMaterial({ color: 0x3ea0ff, transparent: true, opacity: .45 }), 0, 1.8, 0);
-    const puffs = [[0, 3.15, 0, .62], [-.62, 2.98, .05, .44], [.62, 3.02, 0, .46], [-.25, 3.58, 0, .42], [.28, 3.52, -.04, .4], [0.05, 3.1, .38, .34]];
-    puffs.forEach(([x, y, z, r]) => addSphere(g, r, M.cloud, x, y, z, 22));
-    addLabel(g, "IoT Hub", 1.4, 0.3, 0, 1.32, 0.95, { bg: "#0057b7", fg: "#ffffff", font: "700 56px 'Segoe UI', sans-serif", radius: 10 });
+    const base = addCyl(g, 1.15, 1.35, 0.18, 6, M.dark, 0, 0.24, 0, true, 0x56c6f5);
+    base.rotation.y = Math.PI / 6;
+    [[-0.52, -0.32], [0.52, -0.32], [0, 0.58]].forEach(([x, z]) => {
+      addCyl(g, 0.045, 0.055, 1.45, 12, M.metal, x, 1.02, z);
+    });
+    const shell = new T.Mesh(new T.IcosahedronGeometry(0.76, 1), M.cloud);
+    shell.position.set(0, 2.18, 0);
+    g.add(shell);
+    const wire = addWire(g, shell, 0x76ddff, 0.78);
+    const core = addSphere(g, 0.26, glowMat(0xffd08a, 1.8), 0, 2.18, 0, 18);
+    const r1 = addTorus(g, 1.22, 0.026, glowMat(0x76ddff, 1.4), 0, 2.18, 0);
+    const r2 = addTorus(g, 1.48, 0.018, new T.MeshBasicMaterial({ color: 0x76ddff, transparent: true, opacity: .42 }), 0, 1.48, 0);
+    r1.rotation.x = Math.PI / 2.6;
     const sats = [];
-    [[0, 0x3ea0ff], [2.1, 0x39d98a], [4.2, 0xe5bc29]].forEach(([a, c], i) => {
-      const s = addSphere(g, 0.11, glowMat(c, 1.4), 1.55, 2.3, 0, 14);
+    [[0, 0xffd08a], [2.1, 0x76ddff], [4.2, 0x70ffe6]].forEach(([a, c], i) => {
+      const s = addSphere(g, 0.095, glowMat(c, 1.6), 1.42, 2.18, 0, 14);
       sats.push({ s, a, i });
     });
     if (!reduceMotion) animators.push(t => {
-      sats.forEach(o => { const a = t * 0.6 + o.a; o.s.position.set(Math.cos(a) * 1.55, 2.35 + Math.sin(t * 1.2 + o.i) * 0.18, Math.sin(a) * 1.0); });
+      shell.rotation.y = t * 0.28;
+      wire.rotation.y = t * 0.28;
+      r1.rotation.z = t * 0.55;
+      r2.rotation.z = -t * 0.35;
+      core.scale.setScalar(1 + Math.sin(t * 2.4) * 0.08);
+      sats.forEach(o => { const a = t * 0.65 + o.a; o.s.position.set(Math.cos(a) * 1.42, 2.18 + Math.sin(t * 1.4 + o.i) * 0.22, Math.sin(a) * 1.05); });
     });
   }
 
   function buildEventHubs() {
     const g = makeNodeBase("eventhub", 1.95);
-    addBox(g, 3.0, 0.22, 1.6, M.dark, 0, 0.26, 0);
+    addBox(g, 3.0, 0.2, 1.55, M.dark, 0, 0.24, 0, true, 0x3b8ec4);
     for (let k = 0; k < 4; k++) {
       const x = -0.9 + k * 0.6;
-      addCyl(g, 0.22, 0.22, 1.65, 20, k % 2 ? M.blue : M.mid, x, 1.15, 0);
-      addTorus(g, 0.3, 0.03, glowMat(k % 2 ? 0x3ea0ff : 0x8fb7e8, 1.1), x, 0.82, 0);
-      addTorus(g, 0.3, 0.03, glowMat(k % 2 ? 0x3ea0ff : 0x8fb7e8, 1.1), x, 1.5, 0);
-      led(g, x, 2.02, 0, new T.Color(k % 2 ? "#3ea0ff" : "#39d98a"), 0.05, k * 0.6);
+      addCyl(g, 0.22, 0.22, 1.58, 20, k % 2 ? M.blue : M.mid, x, 1.12, 0, true, 0x56c6f5);
+      addTorus(g, 0.3, 0.025, glowMat(k % 2 ? 0x76ddff : 0xffd08a, 1.3), x, 0.82, 0);
+      addTorus(g, 0.3, 0.025, glowMat(k % 2 ? 0x76ddff : 0xffd08a, 1.3), x, 1.48, 0);
+      led(g, x, 1.96, 0, new T.Color(k % 2 ? "#76ddff" : "#ffd08a"), 0.048, k * 0.6);
     }
-    addBox(g, 2.65, 0.16, 0.42, M.dark, 0, 2.08, 0);
-    addLabel(g, "PARTITIONS", 1.5, 0.24, 0, 0.62, 0.81, { bg: "#1f272e", fg: "#ffffff", font: "700 46px monospace", radius: 8 });
+    addBox(g, 2.65, 0.16, 0.42, M.dark, 0, 2.02, 0, true, 0x56c6f5);
     const rings = g.children.filter(c => c.geometry && c.geometry.type === "TorusGeometry");
     if (!reduceMotion) animators.push(t => rings.forEach((r, i) => { r.rotation.z = t * (i % 2 ? 0.8 : -0.8); }));
   }
 
   function buildASA() {
+    // Translucent enrichment chamber where raw amber becomes enriched mint
     const g = makeNodeBase("asa", 1.95);
-    addCyl(g, 1.45, 1.55, 0.2, 40, M.dark, 0, 0.26, 0);
-    addBox(g, 1.0, 1.0, 1.0, M.cpu, 0, 1.5, 0);
-    addSphere(g, 0.25, glowMat(0x3ea0ff, 1.8), 0, 1.5, 0, 18);
-    const r1 = addTorus(g, 1.25, 0.05, glowMat(0x3ea0ff, 1.5), 0, 1.05, 0);
-    const r2 = addTorus(g, 1.0, 0.04, glowMat(0x007a59, 1.1), 0, 1.55, 0);
-    const r3 = addTorus(g, 0.78, 0.035, glowMat(0xe5bc29, 1.0), 0, 2.05, 0);
-    addLabel(g, "STREAM ANALYTICS", 2.0, 0.28, 0, 0.62, 1.42, { bg: "#0057b7", fg: "#ffffff", font: "700 42px 'Segoe UI', sans-serif", radius: 10 });
-    if (!reduceMotion) animators.push(t => { r1.rotation.z = t * 0.9; r2.rotation.z = -t * 0.7; r3.rotation.z = t * 0.5; r1.position.y = 1.05 + Math.sin(t * 1.6) * 0.08; r3.position.y = 2.05 + Math.sin(t * 1.6 + 2) * 0.08; });
+    addCyl(g, 1.35, 1.48, 0.18, 6, M.dark, 0, 0.24, 0, true, 0x56c6f5);
+    const chamber = addBox(g, 1.06, 1.06, 1.06, M.glassBlue, 0, 1.48, 0, false, 0x76ddff);
+    const core = addSphere(g, 0.28, glowMat(0x70ffe6, 2.0), 0, 1.48, 0, 20);
+    const r1 = addTorus(g, 1.24, 0.036, glowMat(0xffd08a, 1.5), 0, 1.0, 0);
+    const r2 = addTorus(g, 1.04, 0.032, glowMat(0x76ddff, 1.6), 0, 1.48, 0);
+    const r3 = addTorus(g, 0.84, 0.032, glowMat(0x70ffe6, 1.6), 0, 1.96, 0);
+    if (!reduceMotion) animators.push(t => {
+      chamber.rotation.y = t * 0.25;
+      core.scale.setScalar(1 + Math.sin(t * 2.8) * 0.1);
+      r1.rotation.z = t * 0.9; r2.rotation.z = -t * 0.7; r3.rotation.z = t * 0.55;
+      r1.position.y = 1.0 + Math.sin(t * 1.6) * 0.07;
+      r3.position.y = 1.96 + Math.sin(t * 1.6 + 2) * 0.07;
+    });
   }
 
   function buildOutputs() {
     const g = makeNodeBase("outputs", 2.15);
-    addBox(g, 3.4, 0.22, 1.7, M.dark, 0, 0.26, 0);
-    addCyl(g, 0.3, 0.36, 1.2, 20, M.mid, 0, 0.95, -0.35);
-    [[-1.15, "Event Hub", 0x0057b7, "cyl"], [0, "ADX", 0x007a59, "stack"], [1.15, "Service Bus", 0xc79a12, "box"]].forEach(([x, label, color, kind], i) => {
-      addBox(g, 0.12, 0.1, 0.6, M.metal, x / 2, 1.2, 0.1, false);
+    addBox(g, 3.4, 0.2, 1.65, M.dark, 0, 0.24, 0, true, 0x3b8ec4);
+    addCyl(g, 0.28, 0.34, 1.15, 20, M.cpu, 0, 0.9, -0.35, true, 0x76ddff);
+    [[-1.12, 0x76ddff, "cyl"], [0, 0x70ffe6, "stack"], [1.12, 0xffd08a, "box"]].forEach(([x, color, kind]) => {
+      // Clean glowing conduit branch from central splitter to each output
+      const p1 = new T.Vector3(0, 1.25, -0.35), p2 = new T.Vector3(x, 1.25, 0.15);
+      const branch = new T.Mesh(
+        new T.TubeGeometry(new T.LineCurve3(p1, p2), 4, 0.032, 6, false),
+        glowMat(color, 1.1)
+      );
+      g.add(branch);
       if (kind === "cyl") {
-        addCyl(g, 0.34, 0.34, 0.85, 24, M.blue, x, 0.95, 0.15);
-        addTorus(g, 0.4, 0.03, glowMat(0x3ea0ff, 1.2), x, 1.0, 0.15);
+        addCyl(g, 0.34, 0.34, 0.88, 24, M.blue, x, 0.88, 0.15, true, 0x76ddff);
+        addTorus(g, 0.41, 0.025, glowMat(0x76ddff, 1.5), x, 0.96, 0.15);
       } else if (kind === "stack") {
-        for (let k = 0; k < 3; k++) addCyl(g, 0.42, 0.42, 0.18, 24, M.teal, x, 0.7 + k * 0.26, 0.15);
+        for (let k = 0; k < 3; k++) addCyl(g, 0.4, 0.4, 0.18, 24, M.teal, x, 0.64 + k * 0.26, 0.15, true, 0x70ffe6);
       } else {
-        addBox(g, 0.6, 0.85, 0.6, M.amber, x, 0.95, 0.15);
-        for (let k = 0; k < 3; k++) addBox(g, 0.62, 0.03, 0.62, M.dark, x, 0.75 + k * 0.18, 0.15, false);
+        addBox(g, 0.58, 0.84, 0.58, M.amber, x, 0.86, 0.15, true, 0xffd08a);
+        for (let k = 0; k < 3; k++) addBox(g, 0.6, 0.025, 0.6, M.dark, x, 0.68 + k * 0.18, 0.15, false);
       }
-      addLabel(g, label, 1.05, 0.24, x, 1.62, 0.55, { bg: "#ffffff", fg: "#1f272e", font: "700 44px 'Segoe UI', sans-serif", radius: 8 });
     });
   }
 
   function buildApp() {
     const g = makeNodeBase("app", 1.95);
-    addBox(g, 3.0, 0.22, 1.7, M.dark, 0, 0.26, 0);
+    addBox(g, 3.0, 0.2, 1.7, M.dark, 0, 0.24, 0, true, 0x3b8ec4);
     [-0.88, 0, 0.88].forEach((x, i) => {
-      addBox(g, 0.74, 2.2, 1.25, i === 1 ? M.cpu : M.dark, x, 1.32, 0);
-      addBox(g, 0.05, 1.9, 0.06, i === 1 ? M.blue : M.metal, x - 0.29, 1.32, 0.64, false);
+      addBox(g, 0.74, 2.15, 1.22, i === 1 ? M.cpu : M.mid, x, 1.3, 0, true, i === 1 ? 0x76ddff : 0x3b8ec4);
+      addBox(g, 0.05, 1.85, 0.06, i === 1 ? glowMat(0x76ddff, 1.3) : M.metal, x - 0.29, 1.3, 0.62, false);
       for (let k = 0; k < 7; k++) {
-        addBox(g, 0.36, 0.03, 0.04, M.screen, x + 0.1, 0.62 + k * 0.22, 0.65, false);
-        if (k < 5) led(g, x + 0.34, 0.62 + k * 0.22, 0.67, new T.Color(k % 3 === 0 ? "#e5bc29" : "#39d98a"), 0.022, k * 0.5 + i);
+        addBox(g, 0.36, 0.03, 0.04, M.screen, x + 0.1, 0.62 + k * 0.22, 0.63, false);
+        if (k < 5) led(g, x + 0.34, 0.62 + k * 0.22, 0.65, new T.Color(k % 3 === 0 ? "#70ffe6" : "#76ddff"), 0.022, k * 0.5 + i);
       }
     });
-    addLabel(g, "API", 1.1, 0.36, 0, 2.68, 0.3, { bg: "#0057b7", fg: "#ffffff", font: "700 64px 'Segoe UI', sans-serif", radius: 10 });
-    const ring = addTorus(g, 1.55, 0.035, new T.MeshBasicMaterial({ color: 0x3ea0ff, transparent: true, opacity: .5 }), 0, 1.35, 0);
+    const ring = addTorus(g, 1.52, 0.028, new T.MeshBasicMaterial({ color: 0x70ffe6, transparent: true, opacity: .55 }), 0, 1.32, 0);
     if (!reduceMotion) animators.push(t => { ring.rotation.z = t * 0.45; });
   }
 
   function buildDB() {
     const g = makeNodeBase("db", 1.85);
-    addCyl(g, 1.4, 1.5, 0.2, 40, M.dark, 0, 0.26, 0);
-    const tiers = [[0.66, 0.84, 0.3, M.mid], [1.0, 0.84, 0.3, M.metal], [1.34, 0.84, 0.3, M.mid]];
-    tiers.forEach(([y, r, h, mat]) => addCyl(g, r, r, h, 40, mat, 0, y, 0));
-    addCyl(g, 0.84, 0.84, 0.06, 40, M.dark, 0, 1.53, 0);
-    const ring = addTorus(g, 0.94, 0.035, glowMat(0x3ea0ff, 1.2), 0, 1.17, 0);
-    addTorus(g, 0.3, 0.04, M.dark, 0, 1.17, 0.86, false);
-    addLabel(g, "SQL · ADX · Redis", 1.75, 0.26, 0, 0.55, 0.9, { bg: "#1f272e", fg: "#ffffff", font: "700 44px 'Segoe UI', sans-serif", radius: 8 });
+    addCyl(g, 1.35, 1.45, 0.18, 40, M.dark, 0, 0.24, 0, true, 0x3b8ec4);
+    const tiers = [[0.64, 0.84, 0.28, M.mid], [0.98, 0.84, 0.28, M.cpu], [1.32, 0.84, 0.28, M.mid]];
+    tiers.forEach(([y, r, h, mat]) => addCyl(g, r, r, h, 36, mat, 0, y, 0, true, 0x56c6f5));
+    addCyl(g, 0.84, 0.84, 0.06, 36, M.dark, 0, 1.5, 0);
+    const ring = addTorus(g, 0.96, 0.03, glowMat(0x70ffe6, 1.4), 0, 1.15, 0);
     if (!reduceMotion) animators.push(t => { ring.rotation.z = t * 0.4; });
   }
 
   function paintScreen(c) {
     const g = c.getContext("2d");
-    g.fillStyle = "#f6f7f9"; g.fillRect(0, 0, 1024, 576);
-    g.fillStyle = "#ffffff"; g.fillRect(0, 0, 1024, 72);
-    g.fillStyle = "#1f272e"; g.font = "700 30px 'Segoe UI', 'Microsoft YaHei', sans-serif"; g.textBaseline = "middle";
+    g.fillStyle = "#04162c"; g.fillRect(0, 0, 1024, 576);
+    g.fillStyle = "#062343"; g.fillRect(0, 0, 1024, 72);
+    g.fillStyle = "#eff8ff"; g.font = "700 30px 'Segoe UI', 'Microsoft YaHei', sans-serif"; g.textBaseline = "middle";
     g.fillText(tr("IIoT · 合格件数", "IIoT · Good parts"), 40, 37);
-    g.fillStyle = "#0057b7"; g.fillRect(0, 69, 1024, 3);
-    g.fillStyle = "#475968"; g.font = "600 24px 'Segoe UI', 'Microsoft YaHei', sans-serif";
+    g.fillStyle = "#76ddff"; g.fillRect(0, 69, 1024, 3);
+    g.fillStyle = "#8ab4d4"; g.font = "600 24px 'Segoe UI', 'Microsoft YaHei', sans-serif";
     g.fillText(tr("实时信号 · SignalId 6b73f26c-…", "Live signal · SignalId 6b73f26c-…"), 40, 118);
-    g.fillStyle = "#1f272e"; g.font = "700 190px 'Segoe UI', sans-serif";
-    g.fillText("68", 36, 270);
-    g.fillStyle = "#475968"; g.font = "600 44px 'Segoe UI', sans-serif";
-    g.fillText("pcs", 268, 322);
-    g.fillStyle = "#cef3e9"; g.beginPath(); g.arc(64, 430, 9, 0, Math.PI * 2); g.fill();
-    g.fillStyle = "#007a59"; g.font = "600 24px 'Segoe UI', 'Microsoft YaHei', sans-serif";
-    g.fillText(tr("实时更新 · 来自后端 API", "Live updates · from backend API"), 84, 431);
-    g.strokeStyle = "#c5d1dc"; g.lineWidth = 2; g.beginPath(); g.moveTo(40, 474); g.lineTo(984, 474); g.stroke();
-    g.strokeStyle = "#0057b7"; g.lineWidth = 5; g.beginPath();
+    g.fillStyle = "#eff8ff"; g.font = "700 190px Georgia, serif";
+    g.fillText("68", 36, 268);
+    g.fillStyle = "#70ffe6"; g.font = "600 44px 'Segoe UI', sans-serif";
+    g.fillText("pcs", 272, 320);
+    g.fillStyle = "rgba(112,255,230,0.22)"; g.beginPath(); g.arc(64, 428, 12, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#70ffe6"; g.beginPath(); g.arc(64, 428, 6, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#bad5eb"; g.font = "600 24px 'Segoe UI', 'Microsoft YaHei', sans-serif";
+    g.fillText(tr("实时更新 · 来自后端 API", "Live updates · from backend API"), 88, 429);
+    g.strokeStyle = "#275070"; g.lineWidth = 2; g.beginPath(); g.moveTo(40, 474); g.lineTo(984, 474); g.stroke();
+    g.strokeStyle = "#76ddff"; g.lineWidth = 5; g.beginPath();
     const pts = [40, 490, 130, 470, 220, 482, 310, 450, 400, 462, 490, 438, 580, 452, 670, 430, 760, 444, 850, 418, 940, 434, 984, 426];
     for (let i = 0; i < pts.length; i += 2) i ? g.lineTo(pts[i], pts[i + 1]) : g.moveTo(pts[i], pts[i + 1]);
     g.stroke();
@@ -1311,35 +1491,29 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
   function buildFrontend() {
     const g = makeNodeBase("frontend", 2.15);
-    addBox(g, 1.8, 0.16, 0.8, M.dark, 0, 0.42, 0.1);
-    addBox(g, 0.28, 0.75, 0.2, M.mid, 0, 0.85, 0);
-    addBox(g, 3.25, 1.92, 0.16, M.dark, 0, 2.0, 0.12);
+    addBox(g, 1.85, 0.16, 0.85, M.dark, 0, 0.36, 0.1, true, 0x56c6f5);
+    addBox(g, 0.26, 0.72, 0.2, M.mid, 0, 0.78, 0, true, 0x3b8ec4);
+    addBox(g, 3.25, 1.92, 0.14, M.dark, 0, 1.96, 0.12, true, 0x76ddff);
     const mat = new T.MeshBasicMaterial({ map: screenTexture() });
     const scr = new T.Mesh(new T.PlaneGeometry(3.0, 1.68), mat);
-    scr.position.set(0, 2.0, 0.215);
+    scr.position.set(0, 1.96, 0.205);
     g.add(scr);
-    addLabel(g, "IIoT", 0.7, 0.2, 0, 3.0, 0.12, { bg: "#0057b7", fg: "#ffffff", font: "700 54px 'Segoe UI', sans-serif", radius: 8 });
   }
 
   function buildUser() {
+    // Sleek operator HMI console & holographic readout (replaces peg-person)
     const g = makeNodeBase("user", 1.85);
-    addBox(g, 2.1, 0.7, 0.9, M.dark, 0, 0.55, 0.45);
-    addBox(g, 2.2, 0.08, 1.0, M.metal, 0, 0.94, 0.45);
-    const scr = addLabel(g, "68 pcs", 1.1, 0.6, 0, 1.42, 0.05, { bg: "#f6f7f9", fg: "#0057b7", font: "700 82px 'Segoe UI', sans-serif", radius: 12 });
-    scr.rotation.x = -0.28;
-    addBox(g, 1.3, 0.08, 0.08, M.metal, 0, 1.02, 0.0);
-    // Stylized operator
-    const skin = std(0xe4b995, { roughness: .8 });
-    const shirt = std(0x0057b7, { roughness: .65 });
-    const pants = std(0x28323b, { roughness: .7 });
-    addCyl(g, 0.12, 0.13, 0.85, 14, pants, -0.18, 0.5, -0.35);
-    addCyl(g, 0.12, 0.13, 0.85, 14, pants, 0.18, 0.5, -0.35);
-    addCyl(g, 0.3, 0.36, 0.9, 18, shirt, 0, 1.36, -0.35);
-    addSphere(g, 0.24, skin, 0, 2.05, -0.35, 20);
-    const armL = addCyl(g, 0.09, 0.09, 0.72, 12, shirt, -0.43, 1.42, -0.28);
-    armL.rotation.z = -0.28;
-    const armR = addCyl(g, 0.09, 0.09, 0.72, 12, shirt, 0.43, 1.42, -0.28);
-    armR.rotation.z = 0.28;
+    addBox(g, 2.25, 0.72, 0.96, M.dark, 0, 0.52, 0.2, true, 0x3b8ec4);
+    addBox(g, 2.38, 0.08, 1.08, M.cpu, 0, 0.92, 0.2, true, 0x76ddff);
+    // Angled HMI touch console
+    const consoleFrame = addBox(g, 1.56, 0.92, 0.09, M.dark, 0, 1.48, -0.02, true, 0x70ffe6);
+    consoleFrame.rotation.x = -0.24;
+    const scr = addLabel(g, "68 pcs", 1.4, 0.74, 0, 1.49, 0.04, { bg: "#04162c", fg: "#70ffe6", font: "700 84px Georgia, serif", radius: 12 });
+    scr.rotation.x = -0.24;
+    // Console status strip & subtle holographic operator ring
+    addBox(g, 1.4, 0.04, 0.08, glowMat(0x70ffe6, 1.4), 0, 0.98, 0.56, false);
+    const presence = addTorus(g, 0.55, 0.02, new T.MeshBasicMaterial({ color: 0x70ffe6, transparent: true, opacity: .48 }), 0, 0.16, -0.78);
+    if (!reduceMotion) animators.push(t => { presence.scale.setScalar(1 + Math.sin(t * 2.0) * 0.07); });
   }
 
   buildPLC(); buildGateway(); buildEdge(); buildIoTHub(); buildEventHubs(); buildASA();
@@ -1363,45 +1537,57 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   stationU[0] = 0; stationU[stationU.length - 1] = 1;
 
   const tube = new T.Mesh(
-    new T.TubeGeometry(curve, 420, 0.032, 6, false),
-    new T.MeshBasicMaterial({ color: 0x7fb1e6, transparent: true, opacity: .42 })
+    new T.TubeGeometry(curve, 420, 0.03, 6, false),
+    new T.MeshBasicMaterial({ color: 0x4dbef5, transparent: true, opacity: .42 })
   );
   scene.add(tube);
 
-  // Station rings on the route
+  // Station rings & tethers anchored close to devices
   routePts.forEach((p, i) => {
-    const ring = addTorus(scene, 0.17, 0.032, new T.MeshBasicMaterial({ color: 0x0057b7, transparent: true, opacity: .55 }), p.x, p.y, p.z);
+    const enriched = i >= 5;
+    const ring = addTorus(scene, 0.15, 0.026, new T.MeshBasicMaterial({ color: enriched ? 0x70ffe6 : 0xffd08a, transparent: true, opacity: .68 }), p.x, p.y, p.z);
     ring.userData.station = i;
-    const tether = new T.Mesh(new T.CylinderGeometry(0.012, 0.012, Math.max(0.3, p.y - 2.0), 6), new T.MeshBasicMaterial({ color: 0x8fb7e8, transparent: true, opacity: .3 }));
-    tether.position.set(p.x, (p.y + 2.0) / 2, p.z);
+    const baseH = 1.85;
+    const tether = new T.Mesh(new T.CylinderGeometry(0.01, 0.01, Math.max(0.25, p.y - baseH), 6), new T.MeshBasicMaterial({ color: enriched ? 0x70ffe6 : 0x76ddff, transparent: true, opacity: .28 }));
+    tether.position.set(p.x, (p.y + baseH) / 2, p.z);
     scene.add(tether);
   });
 
-  // Packet + trail + halo
+  // Packet + trail + halo (transforms from amber raw bytes -> mint enriched signal at Stream Analytics)
+  const RAW_COLOR = new T.Color(0xffd08a);
+  const ENRICHED_COLOR = new T.Color(0x70ffe6);
+  const pktColor = RAW_COLOR.clone();
   const packet = new T.Group();
-  const orbMat = new T.MeshStandardMaterial({ color: 0x8fd0ff, emissive: 0x1a7fe0, emissiveIntensity: 2.4, roughness: .2, metalness: .1 });
-  addSphere(packet, 0.2, orbMat, 0, 0, 0, 24);
-  const packetRing = addTorus(packet, 0.32, 0.025, new T.MeshBasicMaterial({ color: 0x4da3ff, transparent: true, opacity: .8 }), 0, 0, 0);
-  const packetHalo = new T.Mesh(new T.SphereGeometry(0.42, 20, 20), new T.MeshBasicMaterial({ color: 0x4da3ff, transparent: true, opacity: .12, depthWrite: false }));
+  const orbMat = new T.MeshStandardMaterial({ color: RAW_COLOR.clone(), emissive: RAW_COLOR.clone(), emissiveIntensity: 2.2, roughness: .18, metalness: .1 });
+  addSphere(packet, 0.19, orbMat, 0, 0, 0, 24);
+  const packetRingMat = new T.MeshBasicMaterial({ color: RAW_COLOR.clone(), transparent: true, opacity: .88 });
+  const packetRing = addTorus(packet, 0.31, 0.024, packetRingMat, 0, 0, 0);
+  const packetHaloMat = new T.MeshBasicMaterial({ color: RAW_COLOR.clone(), transparent: true, opacity: .16, depthWrite: false });
+  const packetHalo = new T.Mesh(new T.SphereGeometry(0.42, 20, 20), packetHaloMat);
   packet.add(packetHalo);
-  const badge = new T.Sprite(new T.SpriteMaterial({ map: makeLabelTexture("68", { bg: "#ffffff", fg: "#0057b7", font: "700 76px 'Segoe UI', sans-serif", radius: 56 }), transparent: true, depthTest: false }));
-  badge.scale.set(0.95, 0.48, 1);
-  badge.position.set(0, 0.62, 0);
+  const badgeTexRaw = makeLabelTexture("68", { bg: "#04162c", fg: "#ffd08a", font: "700 76px Georgia, serif", radius: 56 });
+  const badgeTexEnriched = makeLabelTexture("68", { bg: "#04162c", fg: "#70ffe6", font: "700 76px Georgia, serif", radius: 56 });
+  const badgeMat = new T.SpriteMaterial({ map: badgeTexRaw, transparent: true, depthTest: false });
+  const badge = new T.Sprite(badgeMat);
+  badge.scale.set(0.92, 0.46, 1);
+  badge.position.set(0, 0.58, 0);
   badge.renderOrder = 10;
   packet.add(badge);
   scene.add(packet);
 
   const trail = [];
   for (let i = 0; i < 18; i++) {
-    const m = new T.Mesh(new T.SphereGeometry(0.055 - i * 0.0018, 8, 8), new T.MeshBasicMaterial({ color: 0x4da3ff, transparent: true, opacity: 0.55 - i * 0.025, depthWrite: false }));
+    const m = new T.Mesh(new T.SphereGeometry(0.052 - i * 0.0018, 8, 8), new T.MeshBasicMaterial({ color: RAW_COLOR.clone(), transparent: true, opacity: 0.6 - i * 0.028, depthWrite: false }));
     scene.add(m); trail.push(m);
   }
 
   // ---------- Camera / controls ----------
-  const OVERVIEW = { target: new T.Vector3(6.3, 0.75, 0), theta: 0, phi: 1.02, radius: 34 };
+  const OVERVIEW = { target: new T.Vector3(6.2, 0.75, 0), theta: 0, phi: 1.02, radius: 36 };
   const cam = { target: OVERVIEW.target.clone(), theta: OVERVIEW.theta, phi: OVERVIEW.phi, radius: OVERVIEW.radius };
   const goal = { target: OVERVIEW.target.clone(), theta: OVERVIEW.theta, phi: OVERVIEW.phi, radius: OVERVIEW.radius };
   let dragging = false, dragMoved = 0, lastX = 0, lastY = 0, downX = 0, downY = 0;
+  let inspectorCollapsed = false;
+  let inspectorTab = "overview";
 
   function setOverview(instant) {
     goal.target.copy(OVERVIEW.target);
@@ -1432,13 +1618,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
   function fitOverview() {
     const w = stage.clientWidth, h = stage.clientHeight;
-    const narrow = w < 720;
+    const narrow = w < 920;
     const atOverview = Math.abs(cam.radius - OVERVIEW.radius) < 0.05 && Math.abs(goal.radius - OVERVIEW.radius) < 0.05;
     const halfFov = Math.tan((camera.fov * Math.PI) / 360);
-    OVERVIEW.radius = Math.max(34, (narrow ? 13 : 17) / (halfFov * (w / h)));
-    OVERVIEW.target.x = narrow ? 0 : 6.3;
-    scene.fog.far = Math.max(68, OVERVIEW.radius * 2.1);
-    scene.fog.near = scene.fog.far * 0.47;
+    OVERVIEW.radius = Math.max(36, (narrow ? 13 : 17.5) / (halfFov * (w / h)));
+    OVERVIEW.target.x = narrow || inspectorCollapsed ? 0 : 6.2;
+    scene.fog.far = Math.max(72, OVERVIEW.radius * 2.2);
+    scene.fog.near = scene.fog.far * 0.45;
     if (atOverview) {
       cam.radius = goal.radius = OVERVIEW.radius;
       cam.target.x = goal.target.x = OVERVIEW.target.x;
@@ -1486,43 +1672,86 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   };
   function renderStageTrack() {
     stageTrack.innerHTML = NODES.map((n, i) =>
-      `<button class="stage-btn" type="button" data-stage="${i}" role="listitem" aria-label="${esc(tr("第 " + (i + 1) + " 步：", "Step " + (i + 1) + ": ") + nx(n, "title"))}"><span class="num">${String(i + 1).padStart(2, "0")}</span>${esc(STAGE_LABEL[lang][n.id])}</button>`
+      `<button class="stage-btn" type="button" data-stage="${i}" aria-label="${esc(tr("第 " + (i + 1) + " 步：", "Step " + (i + 1) + ": ") + nx(n, "title"))}"><span class="num">${String(i + 1).padStart(2, "0")}</span>${esc(STAGE_LABEL[lang][n.id])}</button>`
     ).join("");
   }
 
   const playToggle = $("playToggle"), playLabel = $("playLabel"), playIcon = $("playIcon");
   const dockStage = $("dockStage"), dockNote = $("dockNote");
+  const hud = $("hud"), hudToggle = $("hudToggle"), inspectorReopen = $("inspectorReopen");
+
+  function setInspectorCollapsed(next) {
+    inspectorCollapsed = next;
+    stage.classList.toggle("inspector-collapsed", next);
+    fitOverview();
+    if (!pinned) goal.target.x = OVERVIEW.target.x;
+  }
+  hudToggle.addEventListener("click", () => {
+    const collapsed = hud.classList.toggle("collapsed");
+    hudToggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    hudToggle.textContent = collapsed ? tr("展开", "Info") : tr("收起", "Hide");
+  });
+  inspectorReopen.addEventListener("click", () => setInspectorCollapsed(false));
 
   function renderInspector(id) {
     const n = NODE_BY_ID[id];
     if (!n) return;
     const idx = ID_INDEX[id];
     const facts = nx(n, "facts").map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
+    const overviewHTML = `
+      <p class="body-copy">${esc(nx(n, "body"))}</p>
+      <dl class="facts">${facts}</dl>
+      <p class="payload-note">${esc(nx(n, "note"))}</p>`;
+    const techHTML = `
+      <div class="section-title"><span>${esc(nx(n, "configTitle"))}</span><button class="copy-btn" type="button" data-copy>${tr("复制", "Copy")}</button></div>
+      <div class="config-card"><pre class="config-code">${esc(nx(n, "config"))}</pre></div>
+      <div class="section-title"><span>${tr("此刻的数据", "Data right now")}</span></div>
+      <div class="payload-card">
+        <pre class="config-code">${esc(nx(n, "payload"))}</pre>
+        <p class="payload-note">${esc(nx(n, "note"))}</p>
+      </div>`;
     inspector.innerHTML = `
+      <div class="mobile-stepper">
+        <button class="dock-btn" type="button" data-mstep="-1">${tr("上一步", "Prev")}</button>
+        <span>${String(idx + 1).padStart(2, "0")} / ${NODES.length} · ${esc(STAGE_LABEL[lang][n.id])}</span>
+        <button class="dock-btn" type="button" data-mstep="1">${tr("下一步", "Next")}</button>
+      </div>
       <div class="inspector-head">
         <div class="inspector-meta">
           <span class="zone">${esc(nx(n, "zone"))} · ${String(idx + 1).padStart(2, "0")} / ${NODES.length}</span>
-          <button class="follow-btn" type="button" id="followBtn">${pinned ? tr("跟随数据包", "Follow packet") : tr("回到全景", "Back to overview")}</button>
+          <span class="inspector-head-actions">
+            <button class="follow-btn" type="button" id="followBtn">${pinned ? tr("跟随数据包", "Follow packet") : tr("回到全景", "Overview")}</button>
+            <button class="inspector-close" type="button" id="inspectorClose" aria-label="${esc(tr("收起详情面板", "Collapse details panel"))}">${tr("收起", "Hide")}</button>
+          </span>
         </div>
         <h2>${esc(nx(n, "title"))}</h2>
         <p class="tagline">${esc(nx(n, "tagline"))}</p>
       </div>
-      <div class="inspector-body">
-        <p class="body-copy">${esc(nx(n, "body"))}</p>
-        <dl class="facts">${facts}</dl>
-        <div class="section-title"><span>${esc(nx(n, "configTitle"))}</span><button class="copy-btn" type="button" data-copy>${tr("复制", "Copy")}</button></div>
-        <div class="config-card"><pre class="config-code">${esc(nx(n, "config"))}</pre></div>
-        <div class="section-title"><span>${tr("此刻的数据", "Data right now")}</span></div>
-        <div class="payload-card">
-          <pre class="config-code">${esc(nx(n, "payload"))}</pre>
-          <p class="payload-note">${esc(nx(n, "note"))}</p>
-        </div>
-      </div>`;
+      <div class="inspector-tabs" role="tablist">
+        <button class="inspector-tab" type="button" role="tab" data-itab="overview" aria-selected="${inspectorTab === "overview" ? "true" : "false"}">${tr("概览", "Overview")}</button>
+        <button class="inspector-tab" type="button" role="tab" data-itab="tech" aria-selected="${inspectorTab === "tech" ? "true" : "false"}">${tr("配置与载荷", "Config & payload")}</button>
+      </div>
+      <div class="inspector-body">${inspectorTab === "tech" ? techHTML : overviewHTML}</div>`;
     const followBtn = $("followBtn");
     if (followBtn) followBtn.addEventListener("click", () => {
       pinned = null;
       setOverview(false);
       renderInspector(NODES[currentStage].id);
+    });
+    const closeBtn = $("inspectorClose");
+    if (closeBtn) closeBtn.addEventListener("click", () => setInspectorCollapsed(true));
+    inspector.querySelectorAll("[data-itab]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        inspectorTab = btn.getAttribute("data-itab");
+        renderInspector(id);
+      });
+    });
+    inspector.querySelectorAll("[data-mstep]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const delta = Number(btn.getAttribute("data-mstep"));
+        const nextIdx = Math.max(0, Math.min(NODES.length - 1, currentStage + delta));
+        pinned = NODES[nextIdx].id; setPlaying(false); jumpToStage(nextIdx); focusNode(NODES[nextIdx].id); renderInspector(NODES[nextIdx].id);
+      });
     });
     const copyBtn = inspector.querySelector("[data-copy]");
     if (copyBtn) copyBtn.addEventListener("click", () => copyText(nx(n, "config"), copyBtn));
@@ -1548,9 +1777,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const isCurrent = i === currentStage;
       const isPinned = n.id === pinned;
       if (g.userData.halo) {
-        g.userData.halo.material.color.set(isCurrent ? 0x0057b7 : isPinned ? 0x4da3ff : 0xc2ced9);
-        g.userData.halo.material.opacity = isCurrent ? 1 : 0.85;
-        g.userData.halo.scale.setScalar(isCurrent ? 1.03 : 1);
+        const activeColor = i >= 5 ? 0x70ffe6 : 0xffd08a;
+        g.userData.halo.material.color.set(isCurrent ? activeColor : isPinned ? 0x76ddff : 0x2b628c);
+        g.userData.halo.material.opacity = isCurrent ? 0.96 : isPinned ? 0.85 : 0.45;
+        g.userData.halo.scale.setScalar(isCurrent ? 1.04 : 1);
       }
       if (g.userData.holo) {
         const show = n.id === "plc" && isCurrent;
@@ -1579,11 +1809,23 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   function updatePacket() {
     const p = curve.getPointAt(progress);
     packet.position.copy(p);
+    // Smoothly morph packet color from amber (raw bytes) to mint (enriched signal) at Stream Analytics
+    const asaU = stationU[5];
+    const blend = Math.max(0, Math.min(1, (progress - (asaU - 0.04)) / 0.08));
+    pktColor.copy(RAW_COLOR).lerp(ENRICHED_COLOR, blend);
+    orbMat.color.copy(pktColor);
+    orbMat.emissive.copy(pktColor);
+    packetRingMat.color.copy(pktColor);
+    packetHaloMat.color.copy(pktColor);
+    const targetTex = blend >= 0.5 ? badgeTexEnriched : badgeTexRaw;
+    if (badgeMat.map !== targetTex) { badgeMat.map = targetTex; badgeMat.needsUpdate = true; }
     for (let i = 0; i < trail.length; i++) {
       const u = progress - (i + 1) * 0.0045;
       if (u < 0) { trail[i].visible = false; continue; }
       trail[i].visible = true;
       trail[i].position.copy(curve.getPointAt(u));
+      const tb = Math.max(0, Math.min(1, (u - (asaU - 0.04)) / 0.08));
+      trail[i].material.color.copy(RAW_COLOR).lerp(ENRICHED_COLOR, tb);
     }
   }
 
@@ -1620,7 +1862,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
   function selectNode(id, userInitiated) {
     pinned = id;
-    if (userInitiated) setPlaying(false);
+    if (userInitiated) {
+      setPlaying(false);
+      if (inspectorCollapsed) setInspectorCollapsed(false);
+    }
     jumpToStage(ID_INDEX[id]);
     focusNode(id);
     renderInspector(id);
@@ -1781,6 +2026,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   function setLang(next) {
     lang = next === "en" ? "en" : "zh";
     applyStaticText();
+    hudToggle.textContent = hud.classList.contains("collapsed") ? tr("展开", "Info") : tr("收起", "Hide");
     renderLabels();
     renderStageTrack();
     updateStageUI(currentStage);
@@ -1796,23 +2042,38 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   renderLabels();
 
   // ---------- View switching ----------
+  const stageBgEls = [labelsEl, hud, inspector, inspectorReopen, $("dock")];
   function switchView(view) {
     currentView = view;
-    const overlay = view === "flow";
-    stage.classList.toggle("mode-overlay", !overlay);
+    const isFlow = view === "flow";
+    stage.classList.toggle("mode-overlay", !isFlow);
+    stageBgEls.forEach(el => { if (el) el.inert = !isFlow; });
     document.querySelectorAll(".overlay").forEach(el => el.classList.toggle("active", el.id === "view-" + view));
     document.querySelectorAll(".view-tab").forEach(t => {
       const on = t.getAttribute("data-view") === view;
       t.setAttribute("aria-selected", on ? "true" : "false");
       t.tabIndex = on ? 0 : -1;
     });
-    if (overlay) {
+    if (isFlow) {
       if (pinned) focusNode(pinned); else setOverview(false);
     } else {
       const ov = $("view-" + view);
       if (ov) ov.scrollTop = 0;
     }
   }
+  document.addEventListener("keydown", ev => {
+    if (ev.key === "Escape") {
+      if (currentView !== "flow") { switchView("flow"); $("tab-flow").focus(); }
+      else if (pinned) { pinned = null; setOverview(false); updateNodeVisuals(); renderInspector(NODES[currentStage].id); }
+    }
+  });
+  canvas.addEventListener("keydown", ev => {
+    if (ev.key === "ArrowLeft") { ev.preventDefault(); goal.theta -= 0.2; }
+    else if (ev.key === "ArrowRight") { ev.preventDefault(); goal.theta += 0.2; }
+    else if (ev.key === "ArrowUp") { ev.preventDefault(); goal.phi = Math.max(0.22, goal.phi - 0.1); }
+    else if (ev.key === "ArrowDown") { ev.preventDefault(); goal.phi = Math.min(1.42, goal.phi + 0.1); }
+    else if (ev.key === " ") { ev.preventDefault(); setPlaying(!playing); }
+  });
   document.querySelectorAll(".view-tab").forEach(tab => {
     tab.addEventListener("click", () => switchView(tab.getAttribute("data-view")));
     tab.addEventListener("keydown", ev => {
@@ -1829,6 +2090,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const tmp = new T.Vector3();
   function updateLabels() {
     const w = stage.clientWidth, h = stage.clientHeight;
+    const rightBound = !inspectorCollapsed && window.innerWidth > 920 ? w - (inspector.offsetWidth + 28) : w + 120;
     NODES.forEach(n => {
       const el = labelEls[n.id];
       if (n.id === pinned && cam.radius < 15) { el.style.display = "none"; return; }
@@ -1836,7 +2098,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       tmp.set(POS[n.id][0], LABEL_Y[n.id], POS[n.id][2]).project(camera);
       const x = (tmp.x * .5 + .5) * w;
       const y = (-tmp.y * .5 + .5) * h;
-      if (tmp.z > 1 || x < -120 || x > w + 120 || y < -60 || y > h + 60 || (x > w - 410 && window.innerWidth > 920)) {
+      if (tmp.z > 1 || x < -120 || x > rightBound || y < -60 || y > h + 60) {
         el.style.display = "none"; return;
       }
       el.style.display = "";
@@ -1859,7 +2121,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       packetRing.rotation.x = Math.PI / 2 + Math.sin(t * 1.2) * 0.3;
       packetHalo.scale.setScalar(1 + Math.sin(t * 3) * 0.12);
       const holo = nodeGroups.plc.userData.holo;
-      if (holo.visible) holo.position.y = 3.08 + Math.sin(t * 1.6) * 0.05;
+      if (holo.visible) holo.position.y = 2.9 + Math.sin(t * 1.6) * 0.05;
     }
     updateCamera(dt);
     updateLabels();
