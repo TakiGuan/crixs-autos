@@ -137,9 +137,9 @@ function updateStatus() {
     : (chinese ? chineseMessages : messages)[stage];
 }
 setupLanguage({
-  title: 'Crixs — Taki Guan | 数字化制造', section: '个人简介', h1: '你好，我是 ', 'h1 em': 'Crixs。',
-  'section p': 'Taki Guan，专注于汽车行业的数字化制造。',
-  'section p + p': '从边缘到云端，从平台交付到持续运营，探索数据如何驱动生产改善。',
+  title: 'Crixs — Taki Guan | 数字化制造', section: '站点概览', h1: '从产线到', 'h1 em': '云端。',
+  'section p': '当汽车制造遇见软件——工业协议、边缘网关与云端数据链路。',
+  'section p + p': '记录现场故障复盘、架构取舍，以及一线运维的工程实践。',
   canvas: '拖动或用方向键旋转地球', '#car': '显示汽车线框', '#steps': '探索模拟生产信号',
   '#steps button': '从事实出发', '#steps button:nth-child(2)': '追踪过程', '#steps button:last-child': '验证结果'
 }, zh => { chinese = zh; updateMotionLabel(); updateStatus(); });
