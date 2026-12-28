@@ -36,19 +36,28 @@ assert.deepEqual(counts, [6, 6], 'Expected six topics per language');
 console.log('Checked page scripts, local links and bilingual content markers.');
 
 const stripBeacon = text => text.replace(/<script\b[^>]*\bsrc="https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js[^"]*"[^>]*><\/script>/g, '').trimEnd();
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 if (mode) {
   for (const path of files) {
     const url = `https://${hosts[mode]}/${path.replace(/index\.html$/, '')}`;
-    const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(15000) });
-    assert.equal(response.status, 200, url);
-    assert.equal(response.headers.get('x-robots-tag'), mode === 'preview' ? 'noindex, nofollow' : null, url);
-    const actual = Buffer.from(await response.arrayBuffer());
     const expected = readFileSync(new URL(path, root));
-    const matches = path.endsWith('.html')
-      ? stripBeacon(actual.toString('utf8')) === expected.toString('utf8').trimEnd()
-      : actual.equals(expected);
-    assert.ok(matches, `Unexpected content at ${url}`);
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const response = await fetch(url, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(15000) });
+        assert.equal(response.status, 200, url);
+        assert.equal(response.headers.get('x-robots-tag'), mode === 'preview' ? 'noindex, nofollow' : null, url);
+        const actual = Buffer.from(await response.arrayBuffer());
+        const matches = path.endsWith('.html')
+          ? stripBeacon(actual.toString('utf8')) === expected.toString('utf8').trimEnd()
+          : actual.equals(expected);
+        assert.ok(matches, `Unexpected content at ${url}`);
+        break;
+      } catch (error) {
+        if (attempt >= 4) throw error;
+        await sleep(2500);
+      }
+    }
   }
   console.log(`Verified ${files.length} deployed files on ${hosts[mode]}.`);
 }
