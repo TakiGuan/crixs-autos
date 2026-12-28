@@ -132,9 +132,7 @@ function updateMotionLabel() {
   motion.textContent = chinese ? (paused ? '播放动画' : '暂停动画') : (paused ? 'Play motion' : 'Pause motion');
 }
 function updateStatus() {
-  statusLine.textContent = stage < 0
-    ? (chinese ? '拖动地球或点击汽车。' : 'Drag the globe or tap the car to explore.')
-    : (chinese ? chineseMessages : messages)[stage];
+  statusLine.textContent = stage < 0 ? '' : (chinese ? chineseMessages : messages)[stage];
 }
 setupLanguage({
   title: 'Crixs — Taki Guan | 数字化制造', section: '站点概览', h1: '从产线到', 'h1 em': '云端。',
