@@ -5,9 +5,9 @@ const motion = document.querySelector('#motion');
 const statusLine = document.querySelector('#status');
 const steps = [...document.querySelectorAll('#steps button')];
 const messages = [
-  'Simulation: a station slows down after every shift change.',
-  'Simulation: the cloud records show a queue building up at handover.',
-  'Simulation: after a staggered handover, the next shift starts without a queue.'
+  'Example: a plant dashboard shows no live data, while the line is still producing parts.',
+  'Example: timestamps point past healthy cloud services to a backed-up edge gateway queue.',
+  'Example: after tuning the upstream path, the backlog drains and live counts return within seconds.'
 ];
 console.assert(steps.length === messages.length, 'Each stage needs an explanation');
 let width, height, time = 0, rotation = 0, stage = -1, previous = 0, frame;
@@ -123,9 +123,9 @@ function setPaused(value) {
   if (!paused) frame = requestAnimationFrame(animate);
 }
 const chineseMessages = [
-  '模拟场景：每次交接班后，同一个工位的生产节拍都会变慢。',
-  '模拟场景：云端记录显示，交接班时数据开始积压。',
-  '模拟场景：改为错峰交接班后，下一班开工时不再有积压。'
+  '示例：工厂看板没有实时数据，但现场产线仍在正常生产。',
+  '示例：逐层比对时间戳后，排除云端故障，定位到边缘网关队列积压。',
+  '示例：调整上行策略后，积压顺利排空，看板在几秒内恢复实时更新。'
 ];
 let chinese = false;
 function updateMotionLabel() {
