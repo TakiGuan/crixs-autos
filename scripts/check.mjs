@@ -35,13 +35,20 @@ const counts = topics.split('const chineseTopics =').map(s => (s.match(/\bquesti
 assert.deepEqual(counts, [6, 6], 'Expected six topics per language');
 console.log('Checked page scripts, local links and bilingual content markers.');
 
+const stripBeacon = text => text.replace(/<script\b[^>]*\bsrc="https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js[^"]*"[^>]*><\/script>/g, '').trimEnd();
+
 if (mode) {
   for (const path of files) {
     const url = `https://${hosts[mode]}/${path.replace(/index\.html$/, '')}`;
     const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(15000) });
     assert.equal(response.status, 200, url);
     assert.equal(response.headers.get('x-robots-tag'), mode === 'preview' ? 'noindex, nofollow' : null, url);
-    assert.ok(Buffer.from(await response.arrayBuffer()).equals(readFileSync(new URL(path, root))), `Unexpected content at ${url}`);
+    const actual = Buffer.from(await response.arrayBuffer());
+    const expected = readFileSync(new URL(path, root));
+    const matches = path.endsWith('.html')
+      ? stripBeacon(actual.toString('utf8')) === expected.toString('utf8').trimEnd()
+      : actual.equals(expected);
+    assert.ok(matches, `Unexpected content at ${url}`);
   }
   console.log(`Verified ${files.length} deployed files on ${hosts[mode]}.`);
 }
