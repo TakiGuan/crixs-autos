@@ -16,7 +16,7 @@ draft: false
 
 以前用传统显式代理时，体验虽然麻烦，但行为是一致的：不配 `HTTP_PROXY` / `HTTPS_PROXY` 基本全都连不上，配完之后所有流量走同一条路，出问题也集中爆发。
 
-换成 Cato 这类带**选择性 TLS 审查（Selective TLS Inspection）**的 SASE 后，情况变了：
+换成 Cato 这类带**选择性 TLS 审查**（Selective TLS Inspection）的 SASE 后，情况变了：
 
 - 常见的公共开发源（比如 `github.com`、`registry.npmjs.org`、`pypi.org`）通常在旁路名单里，返回的是原始公共证书；
 - 但稍微小众一点的源、新工具或第三方 API（比如 `crates.io`、`context7.com` 以及不少 SaaS / MCP 端点）会被拦截，并由企业 SASE 的根证书重新签发。
